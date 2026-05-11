@@ -548,11 +548,13 @@ function openProductDrawer(product) {
 
   backdrop.hidden = false;
   drawer.hidden = false;
-  backdrop.classList.add("is-open");
-  drawer.classList.add("is-open");
   backdrop.setAttribute("aria-hidden", "false");
   drawer.setAttribute("aria-hidden", "false");
   document.body.classList.add("has-product-drawer");
+  requestAnimationFrame(() => {
+    backdrop.classList.add("is-open");
+    drawer.classList.add("is-open");
+  });
 
   requestAnimationFrame(() => initAdminPreviewShells(body));
   setTimeout(() => body.querySelector('[data-field="name"]')?.focus(), 0);
@@ -565,12 +567,14 @@ function closeProductDrawer() {
   if (!drawer || !backdrop) return;
   backdrop.classList.remove("is-open");
   drawer.classList.remove("is-open");
-  backdrop.hidden = true;
-  drawer.hidden = true;
   backdrop.setAttribute("aria-hidden", "true");
   drawer.setAttribute("aria-hidden", "true");
   document.body.classList.remove("has-product-drawer");
-  if (body) body.innerHTML = "";
+  setTimeout(() => {
+    backdrop.hidden = true;
+    drawer.hidden = true;
+    if (body) body.innerHTML = "";
+  }, 210);
 }
 
 function productDrawerFormTemplate(product = {}) {
@@ -591,24 +595,14 @@ function productDrawerFormTemplate(product = {}) {
           </div>
           <div class="admin-image-controls">
             <div class="admin-image-actions">
-              <label class="admin-button secondary admin-file-button">קובץ
+              <label class="admin-button secondary admin-file-button">העלאת תמונה
                 <input data-product-upload data-folder="products" data-max-width="1280" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
               </label>
               <button class="admin-button muted admin-remove-image" type="button" data-remove-product-image hidden>הסרת תמונה</button>
             </div>
             <div class="admin-image-status" data-image-status aria-live="polite"></div>
-            <details class="admin-image-advanced">
-              <summary>אפשרויות מתקדמות</summary>
-              <label class="field-label">כתובת תמונה מלאה
-                <input data-field="image_url" value="${escapeHtml(product.image_url || "")}" placeholder="כתובת תמונה מלאה">
-              </label>
-              <label class="field-label">כתובת תמונת כרטיס
-                <input data-field="card_image_url" value="${escapeHtml(product.card_image_url || "")}" placeholder="כתובת תמונת כרטיס">
-              </label>
-              <label class="field-label">העלאת תמונת כרטיס בלבד
-                <input data-product-card-upload data-folder="products" data-max-width="768" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
-              </label>
-            </details>
+            <input type="hidden" data-field="image_url" value="${escapeHtml(product.image_url || "")}">
+            <input type="hidden" data-field="card_image_url" value="${escapeHtml(product.card_image_url || "")}">
           </div>
         </div>
       </div>
@@ -617,6 +611,26 @@ function productDrawerFormTemplate(product = {}) {
       <button class="admin-button" type="button" data-save-product-drawer>שמירת מוצר</button>
     </div>
   </form>`;
+}
+
+function buildAdminCategoryHtml(sorted) {
+  const CATEGORY_LABELS = ["סדרה ראשונה", "סדרה שניה", "סדרה שלישית"];
+  const groups = [
+    sorted.slice(0, 6),
+    sorted.slice(6, 12),
+    sorted.slice(12)
+  ];
+  return groups.map((products, i) => `
+    <div class="admin-category-group" data-category-index="${i + 1}">
+      <div class="admin-category-group-head">
+        <span class="admin-category-group-label">${CATEGORY_LABELS[i]}</span>
+        <span class="admin-category-group-count">${products.length} מוצרים</span>
+      </div>
+      <div class="products-admin-grid admin-category-cards">
+        ${products.length ? products.map(productGridCardTemplate).join("") : '<p class="hint admin-empty-hint">אין מוצרים בסדרה זו.</p>'}
+      </div>
+    </div>
+  `).join("");
 }
 
 async function loadProducts() {
@@ -637,8 +651,8 @@ async function loadProducts() {
     return;
   }
 
-  container.innerHTML = supabaseProducts.map(productGridCardTemplate).join("");
-  hydrateProductGridCards(container);
+  container.innerHTML = buildAdminCategoryHtml(supabaseProducts);
+  container.querySelectorAll(".admin-category-cards").forEach(hydrateProductGridCards);
   refreshProductDrawerFormIfOpen();
 }
 
@@ -662,8 +676,8 @@ function rerenderProductGrid() {
   const sorted = [...adminProductsCache].sort(
     (a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0)
   );
-  container.innerHTML = sorted.map(productGridCardTemplate).join("");
-  hydrateProductGridCards(container);
+  container.innerHTML = buildAdminCategoryHtml(sorted);
+  container.querySelectorAll(".admin-category-cards").forEach(hydrateProductGridCards);
   refreshProductDrawerFormIfOpen();
 }
 

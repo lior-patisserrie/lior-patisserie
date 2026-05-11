@@ -210,30 +210,47 @@ ${productLine}
     }
 
     function renderProducts() {
-      const grid = document.getElementById("productsGrid");
+      const groups = [
+        { id: "productsGrid1", items: products.slice(0, 6) },
+        { id: "productsGrid2", items: products.slice(6, 12) },
+        { id: "productsGrid3", items: products.slice(12, 18) }
+      ];
 
-      grid.innerHTML = products.map((product, index) => `
-        <article class="product-card reveal">
-          <div class="product-image">
-            <img
-              data-product-image="${product.cardImage || product.image}"
-              data-full-image="${product.image}"
-              alt="${product.name}"
-              width="800"
-              height="688"
-              loading="${index < 4 ? "eager" : "lazy"}"
-              fetchpriority="${index < 4 ? "high" : "auto"}"
-              decoding="async">
-          </div>
-          <div class="product-body">
-            <h3>${product.name}</h3>
-            <p>${product.description}</p>
-            <button class="product-link add-to-cart-btn" type="button" data-add-to-cart data-product="${product.name}" aria-label="הוספה לסל: ${product.name}">+</button>
-            <div class="cart-feedback" aria-live="polite"></div>
-          </div>
-        </article>
-      `).join("");
-
+      groups.forEach(({ id, items }, groupIndex) => {
+        const grid = document.getElementById(id);
+        if (!grid) return;
+        const section = grid.closest(".category-section");
+        if (!items.length) {
+          grid.innerHTML = "";
+          if (section) section.hidden = true;
+          return;
+        }
+        if (section) section.hidden = false;
+        grid.innerHTML = items.map((product, i) => {
+          const globalIndex = groupIndex * 6 + i;
+          return `
+            <article class="product-card reveal">
+              <div class="product-image">
+                <img
+                  data-product-image="${product.cardImage || product.image}"
+                  data-full-image="${product.image}"
+                  alt="${product.name}"
+                  width="800"
+                  height="688"
+                  loading="${globalIndex < 4 ? "eager" : "lazy"}"
+                  fetchpriority="${globalIndex < 4 ? "high" : "auto"}"
+                  decoding="async">
+              </div>
+              <div class="product-body">
+                <h3>${product.name}</h3>
+                <p>${product.description}</p>
+                <button class="product-link add-to-cart-btn" type="button" data-add-to-cart data-product="${product.name}" aria-label="הוספה לסל: ${product.name}">+</button>
+                <div class="cart-feedback" aria-live="polite"></div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      });
     }
 
     function getManagedImageName(img) {
@@ -1146,6 +1163,7 @@ ${productLine}
       setupFooterLegalMenu();
       setupInstagramLinks();   // async - runs in background, updates links when ready
       setupHiddenAdminEntry();
+      setupHeaderColorSwitch();
       setupOrderActionsVisibility();
     });
 
@@ -1183,14 +1201,11 @@ ${productLine}
 
       function setFooterLegalOpen(open) {
         wrap.classList.toggle("is-open", open);
-        panel.classList.toggle("is-open", open);
         btn.setAttribute("aria-expanded", open ? "true" : "false");
         panel.setAttribute("aria-hidden", open ? "false" : "true");
         if (open) {
-          panel.removeAttribute("hidden");
           panel.removeAttribute("inert");
         } else {
-          panel.setAttribute("hidden", "");
           panel.setAttribute("inert", "");
         }
       }
@@ -1224,6 +1239,35 @@ ${productLine}
         },
         true
       );
+    }
+
+    function setupHeaderColorSwitch() {
+      const header = document.querySelector(".site-header");
+      if (!header || !("IntersectionObserver" in window)) return;
+
+      const lightSections = document.querySelectorAll(".editorial, .contact-section, .final");
+      if (!lightSections.length) return;
+
+      const observer = new IntersectionObserver(
+        () => {
+          const isOnLight = Array.from(lightSections).some((section) => {
+            const rect = section.getBoundingClientRect();
+            return rect.top <= 46 && rect.bottom > 0;
+          });
+          header.classList.toggle("header--on-light", isOnLight);
+        },
+        { threshold: [0, 0.01, 0.1], rootMargin: "0px 0px -94% 0px" }
+      );
+
+      lightSections.forEach((section) => observer.observe(section));
+
+      window.addEventListener("scroll", () => {
+        const isOnLight = Array.from(lightSections).some((section) => {
+          const rect = section.getBoundingClientRect();
+          return rect.top <= 46 && rect.bottom > 0;
+        });
+        header.classList.toggle("header--on-light", isOnLight);
+      }, { passive: true });
     }
 
     function setupHiddenAdminEntry() {
