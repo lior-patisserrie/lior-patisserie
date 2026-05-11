@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lior’s Pâtisserie | עוגיות וקינוחים בעבודת יד</title>
+
+  <meta name="description" content="Lior’s Pâtisserie - עוגיות Crumble וקינוחים בעבודת יד להזמנה דרך WhatsApp." />
+  <link rel="icon" href="assets/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="theme-color" content="#3D2249">
+  <meta name="apple-mobile-web-app-title" content="Lior's">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/IBMPlexSansHebrew-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <script>
+    if (!sessionStorage.getItem("liorHeroUnlocked")) {
+      document.documentElement.classList.add("hero-locked");
+    }
+  </script>
+
+  <link rel="preload" as="image" href="prdimages/A7405559-hero.png" fetchpriority="high">
+
+  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="hero-fix.css?v=7">
+  <style>
+    /* Layout reset — overrides legacy body padding from old CSS layer */
+    html, body { margin: 0 !important; padding: 0 !important; }
+    .page { margin: 0 !important; padding: 0 !important; overflow: hidden !important; border-radius: 0 !important; box-shadow: none !important; }
+    main { margin: 0 !important; padding: 0 !important; }
+    .home-products { margin: 0 !important; padding: 0 !important; }
+    .site-header { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; height: 46px !important; }
+    .site-nav { height: 46px !important; }
+    .home-hero { margin: 0 !important; height: 100svh !important; min-height: 100svh !important; background: #2A1A2E !important; }
+    html.hero-locked .home-products { height: 100svh !important; max-height: 100svh !important; }
+    /* Nav text — force light colors over dark transparent header */
+    .nav-brand, .nav-brand span:first-child { color: rgba(248,244,238,0.95) !important; direction: ltr !important; }
+    .nav-brand span:last-child { color: #C4A844 !important; }
+    .nav-links a, .nav-links .hero-scroll-link { color: rgba(248,244,238,0.92) !important; background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; animation: none !important; backdrop-filter: none !important; text-shadow: 0 1px 6px rgba(0,0,0,0.5) !important; }
+    .nav-links .hero-scroll-link::after { content: none !important; }
+    .nav-cta { color: #C4A844 !important; border-color: #C4A844 !important; }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+
+    <header class="site-header" aria-label="ניווט ראשי">
+      <nav class="site-nav container" aria-label="ניווט באתר">
+        <a class="nav-brand hero-scroll-link" href="#home" aria-label="Lior's Pâtisserie">
+          <span>Lior's</span>
+          <span>Pâtisserie</span>
+        </a>
+        <div class="nav-links">
+          <a class="hero-scroll-link" href="#products">הטעמים</a>
+          <a class="hero-scroll-link" href="#about">אודות</a>
+        </div>
+        <a class="nav-cta" href="#" data-order>הזמינו עכשיו</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="home-products site-section section-soft-bg" id="home">
+        <div class="home-hero">
+          <div class="hero-bg">
+            <img
+              src="prdimages/A7405559-hero.png"
+              data-img="A7405559-hero.png"
+              data-cms-image="hero_image"
+              alt="עוגיית לוטוס בעבודת יד של Lior’s Pâtisserie"
+              width="2752"
+              height="1536"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async">
+          </div>
+
+          <a class="hero-brand-logo" href="index.html" aria-label="Lior's Pâtisserie" data-admin-trigger="true">
+            <img class="hero-logo" src="assets/logo.png" data-cms-image="hero_logo_image" alt="" width="180" height="180" aria-hidden="true">
+          </a>
+
+
+          <div class="home-hero-panel">
+            <a class="hero-scroll-link" href="#products" aria-label="גלילה לאזור הטעמים">גללו מטה</a>
+          </div>
+        </div>
+
+        <div class="boutique-strip" aria-label="פרטי שירות">FRESH BAKED ✦ משלוח לכל הארץ ✦ כשר למהדרין ✦ טעמים בלעדיים</div>
+
+        <div class="home-opening" id="products">
+          <div class="container home-opening-inner">
+            <div class="reveal home-opening-copy">
+              <div class="section-label products-eyebrow">THE COLLECTION</div>
+              <h1 class="home-flavors-heading" data-content-key="flavors_title">הטעמים שלנו</h1>
+              <p class="products-intro-text" data-content-key="flavors_intro_primary">
+                אצל Lior’s Pâtisserie כל עוגיית Crumble נאפית בעבודת יד,<br class="intro-line-break">
+                עם בצק עשיר, מילוי מפנק ונראות מוקפדת.<br class="intro-line-break">
+                קולקציה עשירה ובלתי נשכחת,<br class="intro-line-break">
+                שלכל טעם בה יש אופי, מרקם וחוויה משלו.
+              </p>
+              <div class="trust-badge" aria-label="תגית אמון">כשר למהדרין</div>
+              <div class="cta-row flavors-actions">
+                <a class="btn" href="#" data-order>להזמנה</a>
+              </div>
+            </div>
+            <div class="products-grid" id="productsGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-divider" aria-hidden="true">
+        <span class="section-divider-line"></span>
+        <span class="section-divider-ornament">✦</span>
+        <span class="section-divider-line"></span>
+      </div>
+
+      <section class="editorial site-section features-section" id="about">
+        <div class="container">
+          <div class="editorial-card reveal">
+            <div class="editorial-img">
+              <img data-img="A7405048.JPG" alt="עבודת יד וקינוח בעיצוב אישי" width="1200" height="1800" loading="lazy" decoding="async">
+            </div>
+            <div class="editorial-text">
+              <div class="section-label" data-content-key="handmade_label">- עבודת יד -</div>
+              <h2 data-content-key="handmade_title">הפרטים הקטנים שעושים את ההבדל</h2>
+              <p data-content-key="handmade_text">
+                מהבצק ועד הקרם, מהקישוט ועד האריזה - כל פרט נבחר כדי ליצור קינוח שנראה חגיגי, מרגיש אישי ובעיקר עושה חשק.
+              </p>
+              <div class="details-grid" id="featuresGrid" aria-label="מה מיוחד אצלנו">
+                <article class="detail-card reveal">
+                  <div class="icon-circle" aria-hidden="true">
+                    <svg class="pastry-icon" viewBox="0 0 48 48" focusable="false">
+                      <path d="M16 9 L32 9 L28 33 L20 33 Z" />
+                      <path d="M16 9 Q24 6 32 9" />
+                      <path d="M20 33 L21.5 37 L26.5 37 L28 33" />
+                      <path d="M23 37 Q20 40 22 43 Q24 45 26 43 Q28 40 25 37" />
+                    </svg>
+                  </div>
+                  <h3>עבודת יד</h3>
+                  <p>כל עוגייה נאפית ומעוצבת בעבודת יד, עם טאץ׳ אישי ומוקפד.</p>
+                </article>
+                <article class="detail-card reveal">
+                  <div class="icon-circle" aria-hidden="true">
+                    <svg class="pastry-icon" viewBox="0 0 48 48" focusable="false">
+                      <path d="M11 23 Q11 39 24 39 Q37 39 37 23" />
+                      <line x1="11" y1="23" x2="37" y2="23" />
+                      <path d="M24 23 Q29 18 24 14 Q19 10 24 7" />
+                      <path d="M24 7 Q28 4 30 7" />
+                      <line x1="18" y1="23" x2="18" y2="39" stroke-dasharray="1 0" opacity="0" />
+                    </svg>
+                  </div>
+                  <h3>טעמים עשירים</h3>
+                  <p>קרמים ושוקולדים מפנקים משתלבים לביס עשיר, רך ומלא אופי.</p>
+                </article>
+                <article class="detail-card reveal">
+                  <div class="icon-circle" aria-hidden="true">
+                    <svg class="pastry-icon" viewBox="0 0 48 48" focusable="false">
+                      <rect x="13" y="27" width="22" height="13" rx="2" />
+                      <rect x="11" y="20" width="26" height="8" rx="2" />
+                      <line x1="24" y1="20" x2="24" y2="40" />
+                      <line x1="11" y1="24" x2="37" y2="24" />
+                      <path d="M24 20 C22 14 14 15 17 20" />
+                      <path d="M24 20 C26 14 34 15 31 20" />
+                    </svg>
+                  </div>
+                  <h3>חגיגי ומפנק</h3>
+                  <p>נראות חגיגית מוקפדת שמתאימת לאירוח, מתנה או פינוק אישי.</p>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="final site-section contact-section" id="contact">
+        <div class="container">
+          <div class="reveal">
+            <div class="section-label" data-content-key="contact_label">- בואו נדבר -</div>
+            <h2 data-content-key="contact_title">רוצים להזמין טעם שאהבתם?</h2>
+            <p data-content-key="contact_text">
+              ספרו לליאור איזה טעם אהבתם ונמשיך משם בצורה פשוטה ונעימה.
+            </p>
+            <div class="contact-details-card" aria-label="פרטי יצירת קשר">
+              <ul class="contact-details-list">
+                <li aria-label="נייד">
+                  <span class="contact-icon" aria-hidden="true">☎</span>
+                  <a class="contact-value phone-link" href="tel:+972506422900" data-phone-link>050-642-2900</a>
+                </li>
+                <li aria-label="מייל">
+                  <span class="contact-icon" aria-hidden="true">✉</span>
+                  <a class="contact-value email-link" href="mailto:lior.patisserie@outlook.com" data-email-link>lior.patisserie@outlook.com</a>
+                </li>
+              </ul>
+            </div>
+            <a class="btn contact-submit" href="#" data-contact-whatsapp target="_blank" rel="noopener noreferrer">שליחת הזמנה</a>
+            <div class="signature" data-content-key="contact_signature_text">באהבה, ליאור</div>
+          </div>
+        </div>
+      </section>
+
+    <nav class="section-nav" aria-label="ניווט לפי קטע">
+      <button type="button" class="nav-dot" data-target="#home" data-label="הטעמים שלנו" aria-label="הטעמים שלנו"></button>
+      <button type="button" class="nav-dot" data-target=".editorial" data-label="עבודת יד" aria-label="עבודת יד"></button>
+      <button type="button" class="nav-dot" data-target="#contact" data-label="צור קשר" aria-label="צור קשר"></button>
+      <div class="footer-legal-wrap">
+        <div
+          id="footerLegalPanel"
+          class="footer-legal-popover"
+          role="region"
+          aria-label="מסמכי אתר"
+          aria-hidden="true"
+          hidden
+          inert
+        >
+          <div class="footer-legal-popnav" dir="rtl" aria-label="מסמכי אתר">
+            <a href="accessibility.html" class="footer-legal-doc-link">הצהרת נגישות</a>
+            <a href="privacy.html" class="footer-legal-doc-link">מדיניות פרטיות</a>
+            <a href="terms.html" class="footer-legal-doc-link">תנאי שימוש</a>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="footer-legal-toggle"
+          id="footerLegalToggle"
+          aria-expanded="false"
+          aria-controls="footerLegalPanel"
+        >
+          <span class="footer-legal-toggle-icon" aria-hidden="true">ⓘ</span>
+          <span class="footer-legal-toggle-label">מידע נוסף</span>
+        </button>
+      </div>
+    </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <p class="footer-instagram ig-closing">
+          <span data-content-key="instagram_sentence_text">לעוד רגעים מתוקים, טעמים חדשים והצצות מהמטבח - מוזמנים להמשיך איתנו</span>
+          <a class="instagram-btn instagram-closing-link" href="https://www.instagram.com/_liornahum_/" target="_blank" rel="noopener noreferrer"><img src="assets/icons/instagram.svg" alt="" class="instagram-inline-icon" width="16" height="16" aria-hidden="true"><span data-content-key="instagram_link_text">באינסטגרם</span></a>.
+        </p>
+        <p class="footer-copy">Lior’s Pâtisserie</p>
+      </div>
+    </footer>
+
+
+  </div>
+
+  <div class="order-modal" id="orderModal" aria-hidden="true">
+    <div class="order-modal-card" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" aria-describedby="orderModalSubtitle" dir="rtl">
+      <button class="order-modal-close" id="orderModalClose" type="button" aria-label="סגירת חלונית ההזמנה">×</button>
+
+      <h2 id="orderModalTitle">סל ההזמנה שלך</h2>
+      <p class="order-modal-subtitle" id="orderModalSubtitle">
+        עדיין לא בחרתם טעמים. חזרו לקולקציה, בחרו טעם שאהבתם והוא יתווסף לכאן.
+      </p>
+
+      <section class="order-step order-cart-step" id="orderCartStep" aria-label="סל ההזמנה שלך">
+        <div class="order-empty-state" id="orderEmptyState" hidden>
+          <strong>הסל עדיין ריק.</strong>
+          <span>בחרו טעם שאהבתם מהקולקציה, והוא יתווסף לכאן.</span>
+          <button class="btn order-back-to-products" id="backToProductsButton" type="button">חזרה לטעמים</button>
+        </div>
+
+        <div class="order-cart-wrap" id="orderCartWrap" hidden>
+          <div class="order-cart-header">
+            <div class="order-cart-title">סל ההזמנה שלך</div>
+            <button class="order-cart-clear" id="clearCartButton" type="button" hidden aria-label="ניקוי כל הפריטים מסל ההזמנה">ניקוי סל</button>
+          </div>
+          <div class="order-cart-list" id="orderCartList" aria-live="polite"></div>
+        </div>
+
+        <button class="btn order-continue" id="orderContinueButton" type="button" hidden>המשך להזמנה</button>
+      </section>
+
+      <form class="order-form order-details-step" id="orderForm" novalidate hidden>
+        <div class="order-field">
+          <label for="customerName">שם מלא *</label>
+          <input id="customerName" name="customerName" type="text" autocomplete="name" required>
+        </div>
+
+        <div class="order-field order-field-phone">
+          <label for="customerPhone">טלפון *</label>
+          <input id="customerPhone" name="customerPhone" type="tel" autocomplete="tel" required>
+        </div>
+
+        <div class="order-field" id="manualOrderField" hidden>
+          <label for="orderProduct">מה תרצו להזמין? *</label>
+          <input id="orderProduct" name="orderProduct" type="text" placeholder="לדוגמה: מארז עוגיות, מיקס טעמים, עוגייה אישית או קינוח לאירוח">
+        </div>
+
+        <div class="order-field order-field-date">
+          <label for="orderDate">תאריך רצוי</label>
+          <input id="orderDate" name="orderDate" type="date">
+        </div>
+
+        <div class="order-field">
+          <label for="orderNotes">הערות</label>
+          <textarea id="orderNotes" name="orderNotes" placeholder="בקשות מיוחדות, כמות טעמים, איסוף או שאלה לליאור"></textarea>
+        </div>
+
+        <div class="order-error" id="orderError" role="alert" aria-live="assertive" aria-hidden="true">
+          יש למלא שם, טלפון והזמנה כדי לשלוח הזמנה.
+        </div>
+
+        <button class="btn order-submit" type="submit">
+          שליחת הזמנה ב־WhatsApp
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <button class="floating-cart" id="floatingCart" type="button" data-order aria-label="פתיחת סל הזמנה" aria-haspopup="dialog" aria-expanded="false">
+    🛒
+    <span class="floating-cart-count" id="floatingCartCount" hidden>0</span>
+  </button>
+
+  <div class="image-lightbox" id="imageLightbox" role="dialog" aria-modal="true" aria-label="תצוגת תמונה מוגדלת" aria-hidden="true">
+    <button class="image-lightbox-close" id="imageLightboxClose" type="button" aria-label="סגירת תצוגת התמונה">×</button>
+    <img id="imageLightboxImg" src="" alt="" width="920" height="690" decoding="async">
+    <p class="image-lightbox-status" id="imageLightboxStatus" role="status" aria-live="polite" hidden></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-config.js" defer></script>
+  <script src="main.js" defer></script>
+  <script src="site-content.js" defer></script>
+</body>
+</html>

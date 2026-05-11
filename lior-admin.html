@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ניהול אתר Lior's Pâtisserie</title>
+  <link rel="icon" href="assets/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#3D2249">
+  <link rel="preload" href="assets/fonts/IBMPlexSansHebrew-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/Lora-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <main class="admin-shell">
+    <header class="admin-hero" aria-label="ניהול אתר Lior's Pâtisserie">
+      <div class="brand-panel">
+        <img class="admin-logo" src="assets/logo.png" alt="Lior's Pâtisserie" width="96" height="96" data-admin-trigger="true">
+        <div>
+          <p class="eyebrow">Lior's Pâtisserie</p>
+          <h1>ניהול אתר Lior's Pâtisserie</h1>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <a class="ghost-link" href="index.html">צפייה באתר</a>
+        <button id="logoutButton" class="ghost-link hidden" type="button">התנתקות</button>
+      </div>
+    </header>
+
+    <section id="loginCard" class="login-card editor-card admin-login-card">
+      <div class="admin-login-panel">
+        <header class="admin-login-heading">
+          <span class="admin-login-eyebrow">כניסה</span>
+          <h2 class="admin-login-title">התחברות לאדמין</h2>
+        </header>
+        <div class="login-form admin-login-form">
+          <label class="field-label">שם משתמש
+            <input id="adminUsername" type="text" autocomplete="username" placeholder="שם משתמש">
+          </label>
+          <label class="field-label">סיסמה
+            <input id="adminPassword" type="password" autocomplete="current-password" placeholder="••••••••">
+          </label>
+          <button id="loginButton" class="admin-button admin-login-submit" type="button">כניסה לניהול</button>
+          <div id="loginNotice" class="notice error admin-login-notice" role="alert" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="adminApp" class="hidden">
+      <nav class="admin-tabs" aria-label="ניווט אזורי ניהול">
+        <a href="#heroPanel">תמונת פתיחה</a>
+        <a href="#flavorsPanel">אזור הטעמים</a>
+        <a href="#productsPanel">מוצרים וטעמים</a>
+        <a href="#handmadePanel">עבודת יד</a>
+        <a href="#contactPanel">פרטי קשר</a>
+        <a href="#instagramPanel">אינסטגרם</a>
+      </nav>
+
+      <section class="editor-card" id="heroPanel">
+        <div class="section-heading">
+          <span class="section-number">01</span>
+          <div>
+            <h2>תמונת פתיחה</h2>
+            <p>תמונת הרקע ולוגו שמופיעים בחלק העליון של האתר.</p>
+          </div>
+        </div>
+        <div class="image-grid">
+          <label class="field-label image-card">תמונת פתיחה
+            <div class="admin-preview-shell admin-preview-shell--card" data-setting-preview="hero_image">
+              <img class="preview" data-preview="hero_image" alt="תצוגה מקדימה לתמונת פתיחה" loading="lazy" decoding="async">
+              <span class="admin-preview-placeholder">אין תמונה זמינה</span>
+            </div>
+            <input data-setting="hero_image" type="url" placeholder="A7405559-hero.png או כתובת מלאה">
+            <input data-upload="hero_image" data-folder="hero" data-max-width="1600" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            <span class="hint">אם השדה ריק, האתר יציג את תמונת הפתיחה הקבועה.</span>
+          </label>
+          <label class="field-label image-card">לוגו
+            <div class="admin-preview-shell admin-preview-shell--card" data-setting-preview="hero_logo_image">
+              <img class="preview logo-preview" data-preview="hero_logo_image" alt="תצוגה מקדימה ללוגו" loading="lazy" decoding="async">
+              <span class="admin-preview-placeholder">אין תמונה זמינה</span>
+            </div>
+            <input data-setting="hero_logo_image" type="url" placeholder="assets/logo.png">
+            <input data-upload="hero_logo_image" data-folder="logo" data-max-width="600" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+          </label>
+        </div>
+        <div class="actions-row">
+          <button class="admin-button" type="button" data-save-settings="hero-settings">שמירה</button>
+          <div class="notice" data-notice="hero-settings"></div>
+        </div>
+      </section>
+
+      <section class="editor-card" id="flavorsPanel">
+        <div class="section-heading">
+          <span class="section-number">02</span>
+          <div>
+            <h2>אזור הטעמים</h2>
+            <p>טקסט הפתיחה שמופיע לצד גריד המוצרים באזור “הטעמים שלנו”.</p>
+          </div>
+        </div>
+        <div class="grid two-columns">
+          <label class="field-label">כותרת אזור הטעמים - “הטעמים שלנו”
+            <input data-setting="flavors_title" type="text" placeholder="הטעמים שלנו">
+          </label>
+          <label class="field-label wide">טקסט פתיחה באזור הטעמים
+            <textarea data-setting="flavors_intro_primary" data-merged-setting="flavors_intro_secondary" placeholder="ב־Lior’s Pâtisserie כל עוגיית Crumble..."></textarea>
+          </label>
+        </div>
+        <div class="actions-row">
+          <button class="admin-button" type="button" data-save-settings="flavors-settings">שמירת אזור הטעמים</button>
+          <div class="notice" data-notice="flavors-settings"></div>
+        </div>
+      </section>
+
+      <section class="editor-card" id="productsPanel">
+        <div class="section-heading">
+          <span class="section-number">03</span>
+          <div>
+            <h2>מוצרים וטעמים</h2>
+            <p>הטעמים שמופיעים באתר. ניתן לערוך שם, תיאור, מחיר ותמונה בצורה פשוטה ומהירה.</p>
+          </div>
+        </div>
+        <div class="actions-row top-action">
+          <button id="addProduct" class="admin-button" type="button">הוספת מוצר חדש</button>
+          <div class="notice" data-notice="products"></div>
+        </div>
+        <div id="productsAdmin" class="products-admin-grid"></div>
+      </section>
+
+      <div id="productDrawerBackdrop" class="product-drawer-backdrop" hidden aria-hidden="true"></div>
+      <aside
+        id="productDrawer"
+        class="product-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="productDrawerTitle"
+        aria-hidden="true"
+        hidden
+      >
+        <div class="product-drawer-inner">
+          <header class="product-drawer-header">
+            <h3 id="productDrawerTitle" class="product-drawer-title">עריכת מוצר</h3>
+            <button type="button" class="product-drawer-close" id="productDrawerClose" aria-label="סגירת עריכת מוצר">×</button>
+          </header>
+          <div id="productDrawerBody" class="product-drawer-body"></div>
+        </div>
+      </aside>
+
+      <section class="editor-card" id="handmadePanel">
+        <div class="section-heading">
+          <span class="section-number">04</span>
+          <div>
+            <h2>עבודת יד</h2>
+            <p>הכותרת והטקסט של אזור עבודת היד, ומתחתיהם כרטיסי מידע קצרים שמסבירים מה מיוחד אצלנו.</p>
+          </div>
+        </div>
+        <div class="grid two-columns">
+          <label class="field-label">תגית קטנה מעל אזור עבודת יד
+            <input data-setting="handmade_label" type="text" placeholder="- עבודת יד -">
+          </label>
+          <label class="field-label">כותרת אזור עבודת יד
+            <input data-setting="handmade_title" type="text" placeholder="הפרטים הקטנים שעושים את ההבדל">
+          </label>
+          <label class="field-label wide">טקסט אזור עבודת יד
+            <textarea data-setting="handmade_text" placeholder="מהבצק ועד הקרם..."></textarea>
+          </label>
+        </div>
+        <div class="actions-row">
+          <button class="admin-button" type="button" data-save-settings="handmade-settings">שמירת אזור עבודת יד</button>
+          <div class="notice" data-notice="handmade-settings"></div>
+        </div>
+
+        <div class="subsection-head">
+          <div>
+            <h3>כרטיסי "מה מיוחד אצלנו"</h3>
+            <p class="hint">באתר מוצגים כרטיסי המידע עם תמונה או אייקון ברירת מחדל. ניתן להסתיר כרטיס מהאתר או לשמור שינויים לכל שורה.</p>
+          </div>
+        </div>
+        <div id="featuresAdmin" class="stack-list"></div>
+        <div class="notice" data-notice="features"></div>
+      </section>
+
+      <section class="editor-card" id="contactPanel">
+        <div class="section-heading">
+          <span class="section-number">05</span>
+          <div>
+            <h2>פרטי קשר</h2>
+            <p>פרטי הקשר והטקסטים שמופיעים באזור הסיום באתר.</p>
+          </div>
+        </div>
+        <div class="grid two-columns">
+          <label class="field-label">תגית קטנה מעל אזור צור קשר
+            <input data-setting="contact_label" type="text" placeholder="- בואו נדבר -">
+          </label>
+          <label class="field-label">כותרת אזור צור קשר
+            <input data-setting="contact_title" type="text" placeholder="רוצים להזמין טעם שאהבתם?">
+          </label>
+          <label class="field-label">טלפון באזור צור קשר ו־WhatsApp
+            <input data-setting="whatsapp_number" type="tel" placeholder="972506422900">
+          </label>
+          <label class="field-label">מייל באזור צור קשר
+            <input data-setting="contact_email" type="email" placeholder="liornahum1911@gmail.com">
+          </label>
+          <label class="field-label">חתימה מתחת לכפתור באזור צור קשר
+            <input data-setting="contact_signature_text" type="text" placeholder="באהבה, ליאור">
+          </label>
+          <label class="field-label wide">טקסט אזור צור קשר
+            <textarea data-setting="contact_text" placeholder="ספרו לליאור איזה טעם אהבתם..."></textarea>
+          </label>
+        </div>
+        <div class="actions-row">
+          <button class="admin-button" type="button" data-save-settings="contact-settings">שמירת אזור צור קשר</button>
+          <div class="notice" data-notice="contact-settings"></div>
+        </div>
+      </section>
+
+      <section class="editor-card" id="instagramPanel">
+        <div class="section-heading">
+          <span class="section-number">06</span>
+          <div>
+            <h2>אינסטגרם</h2>
+            <p>משפט הסיום בפוטר וקישור לאינסטגרם.</p>
+          </div>
+        </div>
+        <div class="grid two-columns">
+          <label class="field-label wide">טקסט משפט אינסטגרם בפוטר
+            <textarea data-setting="instagram_sentence_text" placeholder="לעוד רגעים מתוקים..."></textarea>
+          </label>
+          <label class="field-label">קישור אינסטגרם
+            <input data-setting="instagram_url" type="url" placeholder="https://www.instagram.com/_liornahum_/">
+          </label>
+          <label class="field-label">טקסט הקישור בתוך משפט האינסטגרם
+            <input data-setting="instagram_link_text" type="text" placeholder="באינסטגרם">
+          </label>
+        </div>
+        <div class="actions-row">
+          <button class="admin-button" type="button" data-save-settings="instagram-settings">שמירת משפט אינסטגרם</button>
+          <div class="notice" data-notice="instagram-settings"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
