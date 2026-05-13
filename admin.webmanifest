@@ -1,0 +1,47 @@
+{
+  "id": "./lior-admin.html",
+  "name": "Admin Pâtisserie",
+  "short_name": "Admin",
+  "version": "30",
+  "description": "ממשק הניהול של Lior's Pâtisserie",
+  "start_url": "./lior-admin.html?v=30",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#3D2249",
+  "background_color": "#fff8ef",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "./assets/icons/admin/admin-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/admin/admin-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icons/admin/admin-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/admin/admin-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icons/admin/admin-apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

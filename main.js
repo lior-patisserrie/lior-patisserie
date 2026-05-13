@@ -15,6 +15,16 @@
 
     const HERO_UNLOCK_STORAGE_KEY = "liorHeroUnlocked";
 
+    function shouldStartOnHero() {
+      return !window.location.hash || window.location.hash === "#home";
+    }
+
+    function resetHeroUnlockForMainRoute() {
+      if (shouldStartOnHero()) {
+        sessionStorage.removeItem(HERO_UNLOCK_STORAGE_KEY);
+      }
+    }
+
     function isHeroUnlocked() {
       return sessionStorage.getItem(HERO_UNLOCK_STORAGE_KEY) === "true";
     }
@@ -22,47 +32,160 @@
     function applyHeroLockState() {
       const locked = !isHeroUnlocked();
       document.documentElement.classList.toggle("hero-locked", locked);
+      document.documentElement.classList.toggle("site-entered", !locked);
       if (document.body) {
         document.body.classList.toggle("hero-locked", locked);
+        document.body.classList.toggle("site-entered", !locked);
       }
     }
 
+    function getAnchorTarget(link) {
+      const href = link ? link.getAttribute("href") : "";
+      if (!href || !href.startsWith("#") || href === "#") return null;
+      try {
+        return document.getElementById(decodeURIComponent(href.slice(1)));
+      } catch (error) {
+        return document.querySelector(href);
+      }
+    }
+
+    function scrollToSection(target, { replaceHash = true } = {}) {
+      if (!target) return;
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start"
+      });
+
+      if (replaceHash && target.id && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", `#${target.id}`);
+      }
+    }
+
+    function enterContentArea(target) {
+      const destination = target || document.getElementById("about") || document.getElementById("products");
+      if (!destination) return;
+
+      sessionStorage.setItem(HERO_UNLOCK_STORAGE_KEY, "true");
+
+      // Step 1: fade hero out
+      document.documentElement.classList.add("hero-transitioning");
+      if (document.body) document.body.classList.add("hero-transitioning");
+
+      window.setTimeout(() => {
+        // Step 2: unlock scroll + collapse hero
+        applyHeroLockState();
+        document.documentElement.classList.add("site-entered");
+        if (document.body) document.body.classList.add("site-entered");
+
+        requestAnimationFrame(() => {
+          // Step 3: hero is gone — move to the requested section in the content flow.
+          const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          destination.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+
+          if (destination.id && window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", `#${destination.id}`);
+          }
+
+          window.dispatchEvent(new CustomEvent("lior:site-entered"));
+
+          window.setTimeout(() => {
+            document.documentElement.classList.remove("hero-transitioning");
+            if (document.body) document.body.classList.remove("hero-transitioning");
+          }, 200);
+        });
+      }, 240);
+    }
+
+    function setupHeroScrollGuard() {
+      const scrollKeys = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " ", "Spacebar"]);
+      const isLocked = () => document.documentElement.classList.contains("hero-locked");
+
+      const keepHeroPinned = () => {
+        if (!isLocked()) return;
+        if ((window.scrollY || window.pageYOffset || 0) !== 0) {
+          window.scrollTo(0, 0);
+        }
+      };
+
+      window.addEventListener("wheel", (event) => {
+        if (!isLocked()) return;
+        event.preventDefault();
+        keepHeroPinned();
+      }, { passive: false });
+
+      window.addEventListener("touchmove", (event) => {
+        if (!isLocked()) return;
+        event.preventDefault();
+        keepHeroPinned();
+      }, { passive: false });
+
+      window.addEventListener("keydown", (event) => {
+        if (!isLocked() || !scrollKeys.has(event.key)) return;
+        event.preventDefault();
+        keepHeroPinned();
+      });
+
+      window.addEventListener("scroll", keepHeroPinned, { passive: true });
+      keepHeroPinned();
+    }
+
     function setupHeroUnlock() {
+      resetHeroUnlockForMainRoute();
       applyHeroLockState();
+      setupHeroScrollGuard();
 
       document.querySelectorAll(".hero-scroll-link").forEach((link) => {
-        link.addEventListener("click", () => {
-          sessionStorage.setItem(HERO_UNLOCK_STORAGE_KEY, "true");
-          applyHeroLockState();
+        link.addEventListener("click", (event) => {
+          const target = getAnchorTarget(link);
+          if (!target || target.id === "home") return;
+
+          event.preventDefault();
+          enterContentArea(target);
         });
       });
+
+      if (window.location.hash && window.location.hash !== "#home") {
+        let initialTarget = null;
+        try {
+          initialTarget = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+        } catch (error) {
+          initialTarget = null;
+        }
+        if (initialTarget) {
+          window.setTimeout(() => enterContentArea(initialTarget), 0);
+        }
+      }
     }
+
+    const PRODUCTS_PER_CATEGORY = 8;
 
     const signatureProductNames = ["אוראו דרים", "קוקילוטוס", "פיסטצ׳יו", "שוקולד דובאי"];
 
     const products = [
-      { name: "אוראו דרים",           image: "A7404929.JPG", cardImage: "cards/A7404929.webp", description: "עוגיית אוראו עשירה עם מטבעות שוקולד חלב, מילוי קרם אוראו ושברי אוראו מעל." },
-      { name: "כריות נוגט",           image: "A7404958.JPG", cardImage: "cards/A7404958.webp", description: "עוגייה מפנקת עם כריות נוגט, שוקולד חלב, קרם אגוזי לוז ושוקולד לבן." },
-      { name: "קוקילוטוס",            image: "A7404990.jpg", cardImage: "cards/A7404990.webp", description: "עוגיית לוטוס עשירה עם שוקולד לבן, מילוי קרם לוטוס ועוגיית לוטוס מעל." },
-      { name: "פיסטצ׳יו",             image: "A7404980.jpg", cardImage: "cards/A7404980.webp", description: "עוגיית פיסטוק עם שוקולד לבן, קרם פיסטוק, קרם שוקולד לבן ופיסטוק גרוס." },
-      { name: "במבה רד",              image: "A7405005.jpg", cardImage: "cards/A7405005.webp", description: "עוגייה מתוקה ומיוחדת עם במבה אדומה, שוקולד לבן ומילוי קרם במבה אדומה." },
-      { name: "קונפטי פאן",           image: "A7404978.JPG", cardImage: "cards/A7404978.webp", description: "עוגייה צבעונית ושמחה עם סוכריות צבעוניות, שוקולד לבן וקרם ורוד." },
-      { name: "ס׳מורשמלו",            image: "A7404945.JPG", cardImage: "cards/A7404945.webp", description: "עוגיית קקאו עשירה עם שוקולד מריר, קרם אגוזי לוז ומרשמלו שרוף מעל." },
-      { name: "קינדר",                image: "A7404950.jpg", cardImage: "cards/A7404950.webp", description: "עוגייה עשירה עם שוקולד חלב, מילוי קרם קינדר בואנו ופניני שוקולד קראנץ׳." },
-      { name: "קורנפלקס שוקולד לבן",  image: "A7404939.JPG", cardImage: "cards/A7404939.webp", description: "עוגייה עשירה עם קורנפלקס, שוקולד לבן, קרם שוקולד לבן וקראנץ׳ מפנק." },
-      { name: "קורנפלקס שוקולד חלב",  image: "A7404956.jpg", cardImage: "cards/A7404956.webp", description: "עוגייה עשירה עם קורנפלקס, שוקולד חלב, קרם שוקולד אגוזים וקראנץ׳ שוקולדי." },
-      { name: "אמסטרדם",              image: "A7404918.jpg", cardImage: "cards/A7404918.webp", description: "עוגיית קקאו עשירה עם שוקולד חלב, מילוי שוקולד לבן וזילוף קרם שוקולד לבן." },
-      { name: "שוקוצ׳יפס",            image: "A7404900.jpg", cardImage: "cards/A7404900.webp", description: "עוגיית בצק עשירה עם מטבעות שוקולד חלב, קרם אגוזי לוז וזילוף שוקולד." },
-      { name: "חצי־חצי",              image: "A7404971.jpg", cardImage: "cards/A7404971.webp", description: "חצי בצק קקאו וחצי בצק קלאסי עם שוקולד חלב ולבן ושני מילויים מפנקים." },
-      { name: "ברוקי",                image: "A7404968.jpg", cardImage: "cards/A7404968.webp", description: "בראוניז שוקולד עשיר עם חתיכות בצק עוגיות, קרם שוקולד וזילוף אגוזי לוז." },
-      { name: "שוקולד דובאי",         image: "A7404987.JPG", cardImage: "cards/A7404987.webp", description: "עוגיית קקאו עם שוקולד חלב ולבן, מילוי קרם שוקולד דובאי ושיערות קדאיף." },
-      { name: "מגולגלת קינדר",        image: "A7404964.JPG", cardImage: "cards/A7404964.webp", description: "עוגיית קקאו עשירה עם שוקולד לבן, קרם קינדר בואנו ומגולגלת קינדר מעל." },
-      { name: "פתיבר",                image: "A7404912.JPG", cardImage: "cards/A7404912.webp", description: "עוגייה עשירה עם שוקולד חלב, מילוי קרם פתיבר, עוגיית פתיבר וסוכריות צבעוניות." }
+      { name: "אוראו דרים", description: "עוגיית אוראו עשירה עם מטבעות שוקולד חלב, מילוי קרם אוראו ושברי אוראו מעל." },
+      { name: "כריות נוגט", description: "עוגייה מפנקת עם כריות נוגט, שוקולד חלב, קרם אגוזי לוז ושוקולד לבן." },
+      { name: "קוקילוטוס", description: "עוגיית לוטוס עשירה עם שוקולד לבן, מילוי קרם לוטוס ועוגיית לוטוס מעל." },
+      { name: "פיסטצ׳יו", description: "עוגיית פיסטוק עם שוקולד לבן, קרם פיסטוק, קרם שוקולד לבן ופיסטוק גרוס." },
+      { name: "במבה רד", description: "עוגייה מתוקה ומיוחדת עם במבה אדומה, שוקולד לבן ומילוי קרם במבה אדומה." },
+      { name: "קונפטי פאן", description: "עוגייה צבעונית ושמחה עם סוכריות צבעוניות, שוקולד לבן וקרם ורוד." },
+      { name: "ס׳מורשמלו", description: "עוגיית קקאו עשירה עם שוקולד מריר, קרם אגוזי לוז ומרשמלו שרוף מעל." },
+      { name: "קינדר", description: "עוגייה עשירה עם שוקולד חלב, מילוי קרם קינדר בואנו ופניני שוקולד קראנץ׳." },
+      { name: "קורנפלקס שוקולד לבן", description: "עוגייה עשירה עם קורנפלקס, שוקולד לבן, קרם שוקולד לבן וקראנץ׳ מפנק." },
+      { name: "קורנפלקס שוקולד חלב", description: "עוגייה עשירה עם קורנפלקס, שוקולד חלב, קרם שוקולד אגוזים וקראנץ׳ שוקולדי." },
+      { name: "אמסטרדם", description: "עוגיית קקאו עשירה עם שוקולד חלב, מילוי שוקולד לבן וזילוף קרם שוקולד לבן." },
+      { name: "שוקוצ׳יפס", description: "עוגיית בצק עשירה עם מטבעות שוקולד חלב, קרם אגוזי לוז וזילוף שוקולד." },
+      { name: "חצי־חצי", description: "חצי בצק קקאו וחצי בצק קלאסי עם שוקולד חלב ולבן ושני מילויים מפנקים." },
+      { name: "ברוקי", description: "בראוניז שוקולד עשיר עם חתיכות בצק עוגיות, קרם שוקולד וזילוף אגוזי לוז." },
+      { name: "שוקולד דובאי", description: "עוגיית קקאו עם שוקולד חלב ולבן, מילוי קרם שוקולד דובאי ושיערות קדאיף." },
+      { name: "מגולגלת קינדר", description: "עוגיית קקאו עשירה עם שוקולד לבן, קרם קינדר בואנו ומגולגלת קינדר מעל." },
+      { name: "פתיבר", description: "עוגייה עשירה עם שוקולד חלב, מילוי קרם פתיבר, עוגיית פתיבר וסוכריות צבעוניות." }
     ];
 
     function getWhatsAppUrl(productName = "") {
       const productLine = productName ? `מוצר / הזמנה: ${productName}` : "מוצר / הזמנה:";
-      const message = `שלום ליאור, אשמח לבצע הזמנה מ־Lior’s Pâtisserie.
+      const message = `שלום ליאור, אשמח לבצע הזמנה מ־Lior's Pâtisserie.
 ${productLine}
 כמות:
 שם מלא:
@@ -71,27 +194,28 @@ ${productLine}
       return `https://wa.me/${normalizeWhatsappPhone(WHATSAPP_PHONE)}?text=${encodeURIComponent(message)}`;
     }
 
-    /** General inquiry from the contact section (no cart / no product line). */
-    function buildGeneralWhatsAppUrl() {
-      const message = `שלום ליאור, אשמח להתייעץ לגבי הזמנה מ־Lior’s Pâtisserie.
-
-שם:
-טלפון:
-פרטים / שאלה:`;
-      return `https://wa.me/${normalizeWhatsappPhone(WHATSAPP_PHONE)}?text=${encodeURIComponent(message)}`;
+    /** General inquiry from the contact section — reads live form fields when available. */
+    function buildGeneralWhatsAppUrl({ name = "", phone = "", notes = "" } = {}) {
+      const nameLine  = name  ? `שם: ${name}`            : "שם:";
+      const phoneLine = phone ? `טלפון: ${phone}`         : "טלפון:";
+      const notesLine = notes ? `פרטים / שאלה: ${notes}` : "פרטים / שאלה:";
+      const msg = [
+        `שלום ליאור, אשמח להתייעץ לגבי הזמנה מדַLior's Pâtisserie.`,
+        "",
+        nameLine,
+        phoneLine,
+        notesLine,
+      ].join("\n");
+      return `https://wa.me/${normalizeWhatsappPhone(WHATSAPP_PHONE)}?text=${encodeURIComponent(msg)}`;
     }
 
     function imagePath(name) {
-      return typeof window.normalizeImagePath === "function"
-        ? window.normalizeImagePath(name)
-        : (function fallbackNormalize(v) {
-          const path = String(v || "").trim().replace(/\\/g, "/");
-          if (!path) return "";
-          if (/^https?:\/\//i.test(path) || path.startsWith("//") || path.startsWith("/")) return path;
-          if (/^prdimages\//i.test(path)) return path.replace(/^prdimages\//i, "prdimages/");
-          if (/^(assets|images|attached_assets)\//i.test(path)) return path;
-          return `prdimages/${path}`;
-        })(name);
+      const raw = String(name || "").trim();
+      if (!raw) return "";
+      if (typeof window.normalizeImagePath === "function") return window.normalizeImagePath(raw);
+      if (/^https?:\/\//i.test(raw) || raw.startsWith("//") || raw.startsWith("/")) return raw;
+      if (/^(assets|images|attached_assets)\//i.test(raw)) return raw;
+      return "";
     }
 
     function setImageWithFallback(img, name) {
@@ -112,25 +236,13 @@ ${productLine}
       const base = typeof window.normalizeImagePath === "function"
         ? window.normalizeImagePath(primaryRaw)
         : imagePath(primaryRaw);
-      const hasExtension = /\.[a-zA-Z0-9]+$/.test(base);
       const fullNormalized = raw && fullImageRaw
         ? (typeof window.normalizeImagePath === "function"
           ? window.normalizeImagePath(fullImageRaw)
           : imagePath(fullImageRaw))
         : "";
 
-      let options = hasExtension
-        ? [base]
-        : [
-            `${base}.webp`,
-            `${base}.jpg`,
-            `${base}.jpeg`,
-            `${base}.png`,
-            `${base}.JPG`,
-            `${base}.JPEG`,
-            `${base}.PNG`,
-            `${base}.WEBP`
-          ];
+      let options = [base];
 
       if (fullNormalized && fullNormalized !== base && fullImageRaw !== primaryRaw) {
         options.push(fullNormalized);
@@ -147,13 +259,6 @@ ${productLine}
         options.push(placeholder);
       }
 
-      let index = 0;
-
-      img.onload = function () {
-        img.dataset.imageReady = "true";
-        img.classList.add("is-loaded");
-      };
-
       if (!options.length) {
         if (placeholder) {
           img.dataset.imageReady = "true";
@@ -163,11 +268,48 @@ ${productLine}
         return;
       }
 
-      if (img.getAttribute("src") === options[index]) {
-        if (img.complete && img.naturalWidth) {
-          img.dataset.imageReady = "true";
-          img.classList.add("is-loaded");
-        }
+      const loadedCache = window.__liorLoadedImageUrls || (window.__liorLoadedImageUrls = new Set());
+      const preloadCache = window.__liorPreloadedImages || new Set();
+      const currentSrc = img.getAttribute("src") || "";
+
+      if (img.dataset.imageReady === "true" && img.dataset.loadedSrc) {
+        img.classList.add("is-loaded");
+        return;
+      }
+
+      if (currentSrc && img.complete && img.naturalWidth > 0) {
+        img.dataset.loadedSrc = currentSrc;
+        img.dataset.imageReady = "true";
+        img.classList.add("is-loaded");
+        loadedCache.add(currentSrc);
+        return;
+      }
+
+      if (options[0] && (loadedCache.has(options[0]) || preloadCache.has(options[0])) && currentSrc === options[0]) {
+        img.dataset.imageReady = "true";
+        img.dataset.loadedSrc = currentSrc;
+        img.classList.add("is-loaded");
+        return;
+      }
+
+      if (options[0] && preloadCache.has(options[0]) && !currentSrc) {
+        img.dataset.imageReady = "false";
+        img.classList.remove("is-loaded");
+        img.src = options[0];
+        return;
+      }
+
+      let index = 0;
+
+      img.onload = function () {
+        const loadedUrl = img.currentSrc || img.src || "";
+        img.dataset.loadedSrc = loadedUrl;
+        img.dataset.imageReady = "true";
+        img.classList.add("is-loaded");
+        loadedCache.add(loadedUrl);
+      };
+
+      if (currentSrc === options[0]) {
         return;
       }
 
@@ -196,7 +338,7 @@ ${productLine}
       grid.innerHTML = signatureProducts.map((product) => `
         <article class="signature-card reveal">
           <div class="signature-image">
-            <img data-product-image="${product.image}" alt="${product.name}" width="1200" height="1032" loading="lazy" decoding="async">
+            <img src="${window.LIOR_IMAGE_PLACEHOLDER || ""}" alt="${product.name}" width="1200" height="1032" loading="lazy" decoding="async">
           </div>
           <div class="signature-body">
             <h3>${product.name}</h3>
@@ -211,9 +353,9 @@ ${productLine}
 
     function renderProducts() {
       const groups = [
-        { id: "productsGrid1", items: products.slice(0, 6) },
-        { id: "productsGrid2", items: products.slice(6, 12) },
-        { id: "productsGrid3", items: products.slice(12, 18) }
+        { id: "productsGrid1", items: products.slice(0, PRODUCTS_PER_CATEGORY) },
+        { id: "productsGrid2", items: products.slice(PRODUCTS_PER_CATEGORY, PRODUCTS_PER_CATEGORY * 2) },
+        { id: "productsGrid3", items: products.slice(PRODUCTS_PER_CATEGORY * 2, PRODUCTS_PER_CATEGORY * 3) }
       ];
 
       groups.forEach(({ id, items }, groupIndex) => {
@@ -227,13 +369,13 @@ ${productLine}
         }
         if (section) section.hidden = false;
         grid.innerHTML = items.map((product, i) => {
-          const globalIndex = groupIndex * 6 + i;
+          const globalIndex = groupIndex * PRODUCTS_PER_CATEGORY + i;
           return `
             <article class="product-card reveal">
               <div class="product-image">
                 <img
-                  data-product-image="${product.cardImage || product.image}"
-                  data-full-image="${product.image}"
+                  src="${window.LIOR_IMAGE_PLACEHOLDER || ""}"
+                  data-full-image=""
                   alt="${product.name}"
                   width="800"
                   height="688"
@@ -279,8 +421,9 @@ ${productLine}
         if (!name) return;
 
         const currentSrc = img.getAttribute("src") || "";
-        if (currentSrc && ((img.complete && img.naturalWidth) || (currentSrc.includes(name) && img.classList.contains("is-loaded")))) {
+        if (currentSrc && img.complete && img.naturalWidth > 0) {
           markReady(img);
+          img.dataset.imageQueued = "loaded";
           return;
         }
 
@@ -349,9 +492,12 @@ ${productLine}
         const link = event.target.closest("a[data-contact-whatsapp]");
         if (!link) return;
         event.preventDefault();
-        const url = buildGeneralWhatsAppUrl();
-        if (!url) return;
-        window.open(url, "_blank", "noopener,noreferrer");
+        if (typeof openOrderModal === "function") {
+          openOrderModal();
+        } else {
+          const url = buildGeneralWhatsAppUrl();
+          if (url) window.open(url, "_blank", "noopener,noreferrer");
+        }
       });
     }
 
@@ -599,6 +745,17 @@ ${productLine}
 
     let modalOpener = null;
     let lightboxOpener = null;
+    let lightboxImageRequestId = 0;
+    const preloadedFullImages = new Set();
+
+    function preloadFullImage(url) {
+      const normalizedUrl = imagePath(url);
+      if (!normalizedUrl || preloadedFullImages.has(normalizedUrl)) return;
+      preloadedFullImages.add(normalizedUrl);
+      const img = new Image();
+      img.decoding = "async";
+      img.src = normalizedUrl;
+    }
 
     function trapModalFocus(event) {
       const lightbox = document.getElementById("imageLightbox");
@@ -695,7 +852,7 @@ ${productLine}
 
     function buildOrderWhatsAppUrl(data) {
       const messageLines = [
-        "שלום ליאור, אשמח לבצע הזמנה מ־Lior’s Pâtisserie.",
+        "שלום ליאור, אשמח לבצע הזמנה מ־Lior's Pâtisserie.",
         "",
         `שם מלא: ${data.name}`,
         `טלפון: ${data.phone}`,
@@ -891,12 +1048,11 @@ ${productLine}
     }
 
     function setupRevealAnimations() {
-      const reveals = Array.from(document.querySelectorAll(".reveal"));
+      const reveals = Array.from(document.querySelectorAll(".reveal, .category-section"));
 
       if (!reveals.length) return;
 
-      const revealImmediately = window.matchMedia("(max-width: 768px)").matches ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      const revealImmediately = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
         !("IntersectionObserver" in window);
 
       if (revealImmediately) {
@@ -916,7 +1072,7 @@ ${productLine}
               window.__liorRevealObserver.unobserve(entry.target);
             }
           });
-        }, { threshold: 0.14 });
+        }, { threshold: 0.08, rootMargin: "0px 0px -8% 0px" });
       }
 
       reveals.forEach((el) => {
@@ -950,10 +1106,13 @@ ${productLine}
       const image = document.getElementById("imageLightboxImg");
       const closeBtn = document.getElementById("imageLightboxClose");
       const statusEl = document.getElementById("imageLightboxStatus");
+      const loader = lightbox ? lightbox.querySelector("[data-lightbox-loader]") : null;
 
       if (!lightbox || !image) return;
-      const url = String(src || "").trim();
+      const url = imagePath(src);
       if (!url) return;
+
+      const requestId = ++lightboxImageRequestId;
 
       lightboxOpener = document.activeElement && document.activeElement !== document.body
         ? document.activeElement
@@ -961,44 +1120,62 @@ ${productLine}
 
       image.onload = null;
       image.onerror = null;
+      image.removeAttribute("src");
+      image.alt = alt || "תמונה מהאתר";
+      image.hidden = true;
+      image.classList.remove("is-loaded");
+
       if (statusEl) {
         statusEl.hidden = true;
         statusEl.textContent = "";
       }
-      const sameImageAlreadyLoaded = image.getAttribute("src") === url && image.complete && image.naturalWidth;
+      if (loader) loader.hidden = false;
 
       lightbox.classList.remove("is-error");
-      lightbox.classList.toggle("is-loading", !sameImageAlreadyLoaded);
-      lightbox.classList.add("is-open");
+      lightbox.classList.add("is-open", "is-loading");
       lightbox.setAttribute("aria-hidden", "false");
       document.body.classList.add("has-lightbox");
-      image.alt = alt || "תמונה מהאתר";
-      image.classList.toggle("is-loaded", sameImageAlreadyLoaded);
 
-      image.onload = function () {
-        lightbox.classList.remove("is-loading");
+      const nextImage = new Image();
+      nextImage.decoding = "async";
+
+      nextImage.onload = function () {
+        if (requestId !== lightboxImageRequestId) return;
+
+        image.src = url;
+        image.alt = alt || "תמונה מהאתר";
+        image.hidden = false;
         image.classList.add("is-loaded");
+
+        lightbox.classList.remove("is-loading", "is-error");
+        if (loader) loader.hidden = true;
+        if (statusEl) {
+          statusEl.hidden = true;
+          statusEl.textContent = "";
+        }
       };
-      image.onerror = function () {
+
+      nextImage.onerror = function () {
+        if (requestId !== lightboxImageRequestId) return;
+
+        image.removeAttribute("src");
+        image.hidden = true;
+        image.classList.remove("is-loaded");
+
         lightbox.classList.remove("is-loading");
         lightbox.classList.add("is-error");
-        image.removeAttribute("src");
+        if (loader) loader.hidden = true;
         if (statusEl) {
-          statusEl.textContent = "התמונה לא זמינה כרגע";
+          statusEl.textContent = "לא ניתן לטעון את התמונה";
           statusEl.hidden = false;
         }
       };
 
-      if (image.getAttribute("src") !== url) {
-        image.src = url;
-      }
+      nextImage.src = url;
 
       requestAnimationFrame(() => {
+        if (requestId !== lightboxImageRequestId) return;
         if (closeBtn && typeof closeBtn.focus === "function") closeBtn.focus();
-        if (image.complete && image.naturalWidth) {
-          lightbox.classList.remove("is-loading");
-          image.classList.add("is-loaded");
-        }
       });
     }
 
@@ -1006,12 +1183,20 @@ ${productLine}
       const lightbox = document.getElementById("imageLightbox");
       const image = document.getElementById("imageLightboxImg");
       const statusEl = document.getElementById("imageLightboxStatus");
+      const loader = lightbox ? lightbox.querySelector("[data-lightbox-loader]") : null;
+
+      lightboxImageRequestId += 1;
 
       if (!lightbox || !image) return;
 
       image.onload = null;
       image.onerror = null;
+      image.removeAttribute("src");
+      image.alt = "";
+      image.hidden = true;
+      image.classList.remove("is-loaded");
 
+      if (loader) loader.hidden = true;
       lightbox.classList.remove("is-open", "is-loading", "is-error");
       lightbox.setAttribute("aria-hidden", "true");
       document.body.classList.remove("has-lightbox");
@@ -1020,12 +1205,53 @@ ${productLine}
         statusEl.textContent = "";
       }
 
-      image.alt = "";
-
       if (lightboxOpener && typeof lightboxOpener.focus === "function") {
         lightboxOpener.focus();
       }
       lightboxOpener = null;
+    }
+
+
+    function setupBakeryVideos() {
+      const videoWrappers = document.querySelectorAll(".bakery-video-wrapper");
+
+      videoWrappers.forEach((wrapper) => {
+        const video = wrapper.querySelector("video");
+        const playButton = wrapper.querySelector(".bakery-video-play");
+
+        if (!video || !playButton) return;
+
+        video.removeAttribute("controls");
+
+        playButton.addEventListener("click", async () => {
+          try {
+            video.setAttribute("controls", "controls");
+            wrapper.classList.add("is-playing");
+            playButton.hidden = true;
+            await video.play();
+          } catch (error) {
+            playButton.hidden = false;
+            wrapper.classList.remove("is-playing");
+            video.removeAttribute("controls");
+            console.warn("Video play failed", error);
+          }
+        });
+
+        video.addEventListener("pause", () => {
+          if (video.currentTime === 0 || video.ended) {
+            wrapper.classList.remove("is-playing");
+            playButton.hidden = false;
+            video.removeAttribute("controls");
+          }
+        });
+
+        video.addEventListener("ended", () => {
+          wrapper.classList.remove("is-playing");
+          playButton.hidden = false;
+          video.removeAttribute("controls");
+          video.currentTime = 0;
+        });
+      });
     }
 
     function setupImageLightbox() {
@@ -1041,10 +1267,21 @@ ${productLine}
         document.addEventListener("click", (event) => {
           const productImg = event.target.closest(".product-image img");
           if (productImg) {
-            const src = productImg.currentSrc || productImg.src || imagePath(productImg.dataset.productImage || productImg.dataset.fullImage || "");
+            const fullImage = imagePath(productImg.dataset.fullImage || "");
+            const src = fullImage || productImg.currentSrc || productImg.src || imagePath(productImg.dataset.productImage || "");
             openImageLightbox(src, productImg.alt || "");
           }
         });
+
+        const preloadFromEvent = (event) => {
+          const productImg = event.target.closest(".product-image img");
+          if (productImg) preloadFullImage(productImg.dataset.fullImage || "");
+        };
+
+        document.addEventListener("pointerenter", preloadFromEvent, true);
+        document.addEventListener("pointerdown", preloadFromEvent, { passive: true });
+        document.addEventListener("touchstart", preloadFromEvent, { passive: true });
+        document.addEventListener("focusin", preloadFromEvent);
       }
 
       if (!closeBtn.dataset.liorLightboxCloseBound) {
@@ -1082,6 +1319,7 @@ ${productLine}
     window.setupSectionUnlockAnimations = setupSectionUnlockAnimations;
     window.setupRevealAnimations = setupRevealAnimations;
     window.setupImageLightbox = setupImageLightbox;
+    window.setupBakeryVideos = setupBakeryVideos;
 
 
     window.addEventListener("pageshow", () => {
@@ -1099,36 +1337,71 @@ ${productLine}
     document.addEventListener("DOMContentLoaded", () => {
 
     function setupNavDots() {
-      document.querySelectorAll(".nav-dot").forEach((dot) => {
+      const _dots = Array.from(document.querySelectorAll(".nav-dot:not([hidden])"));
+
+      function getDotTarget(dot) {
+        const target = dot.dataset.target;
+        return target ? document.querySelector(target) : null;
+      }
+
+      _dots.forEach((dot) => {
         dot.addEventListener("click", () => {
           if (dot.hidden) return;
-          const target = dot.dataset.target;
-          const el = document.querySelector(target);
-          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          const el = getDotTarget(dot);
+          if (!el) return;
+          if (el.id === "products") {
+            sessionStorage.setItem(HERO_UNLOCK_STORAGE_KEY, "true");
+            applyHeroLockState();
+          }
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
         });
       });
 
-      let _sectionTops = [];
-      const _dots = Array.from(document.querySelectorAll(".nav-dot:not([hidden])"));
+      let _sections = [];
 
-      function cacheSectionTops() {
-        const sections = Array.from(document.querySelectorAll("main > section:not([hidden])"));
-        _sectionTops = sections.map((s) => s.offsetTop);
+      function cacheSections() {
+        _sections = _dots.map((dot) => ({ dot, target: getDotTarget(dot) })).filter((item) => item.target);
       }
-      cacheSectionTops();
-      window.addEventListener("resize", cacheSectionTops, { passive: true });
+      cacheSections();
+      window.addEventListener("resize", cacheSections, { passive: true });
 
       let _navTicking = false;
       function updateActive() {
         if (_navTicking) return;
         _navTicking = true;
         requestAnimationFrame(() => {
-          if (!_sectionTops.length || !_dots.length) { _navTicking = false; return; }
-          const mid = window.scrollY + window.innerHeight * 0.45;
-          let activeIndex = 0;
-          _sectionTops.forEach((top, i) => { if (top <= mid) activeIndex = i; });
-          _dots.forEach((dot, i) => {
-            const active = i === activeIndex;
+          cacheSections();
+          if (!_sections.length) { _navTicking = false; return; }
+
+          const headerOffset = 58;
+          const viewportProbe = Math.min(
+            window.innerHeight - 1,
+            Math.max(headerOffset + 1, window.innerHeight * 0.42)
+          );
+          let activeItem = _sections[0];
+          let bestDistance = Number.POSITIVE_INFINITY;
+
+          _sections.forEach((item) => {
+            const rect = item.target.getBoundingClientRect();
+            const containsProbe = rect.top <= viewportProbe && rect.bottom > viewportProbe;
+            if (containsProbe) {
+              activeItem = item;
+              bestDistance = 0;
+              return;
+            }
+
+            const distance = Math.min(
+              Math.abs(rect.top - viewportProbe),
+              Math.abs(rect.bottom - viewportProbe)
+            );
+            if (distance < bestDistance) {
+              bestDistance = distance;
+              activeItem = item;
+            }
+          });
+
+          _dots.forEach((dot) => {
+            const active = dot === activeItem.dot;
             dot.classList.toggle("is-active", active);
             if (active) dot.setAttribute("aria-current", "true");
             else dot.removeAttribute("aria-current");
@@ -1137,7 +1410,7 @@ ${productLine}
         });
       }
 
-      window.__liorRefreshSectionNav = () => { cacheSectionTops(); updateActive(); };
+      window.__liorRefreshSectionNav = () => { cacheSections(); updateActive(); };
       window.addEventListener("scroll", updateActive, { passive: true });
       updateActive();
     }
@@ -1159,20 +1432,92 @@ ${productLine}
       setupAddToCartButtons();
       setupOrderModal();
       setupImageLightbox();
+      setupBakeryVideos();
       setupNavDots();
       setupFooterLegalMenu();
       setupInstagramLinks();   // async - runs in background, updates links when ready
       setupHiddenAdminEntry();
       setupHeaderColorSwitch();
       setupOrderActionsVisibility();
+      setupMobileFloatingInfoVisibility();
     });
+
+
+    function setupMobileFloatingInfoVisibility() {
+      if (!document.getElementById("footerLegalToggle")) return;
+
+      const productsSection = document.getElementById("products") || document.querySelector(".categories-container");
+      const hero = document.querySelector(".home-hero");
+      const footer = document.querySelector(".footer");
+      let showThreshold = 420;
+      let footerThreshold = Infinity;
+
+      function recacheFloatingInfoThresholds() {
+        if (hero && hero.offsetParent !== null && hero.offsetHeight > 0) {
+          showThreshold = hero.offsetTop + hero.offsetHeight - 100;
+        } else if (productsSection) {
+          showThreshold = productsSection.offsetTop - 80;
+        } else {
+          showThreshold = 420;
+        }
+        footerThreshold = footer ? footer.offsetTop - window.innerHeight + 96 : Infinity;
+      }
+
+      window.addEventListener("resize", recacheFloatingInfoThresholds, { passive: true });
+      window.addEventListener("load", recacheFloatingInfoThresholds, { once: true });
+
+      let ticking = false;
+      function update() {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          const y = window.scrollY || window.pageYOffset || 0;
+          const show = y >= showThreshold;
+          document.body.classList.toggle("show-mobile-more-info", show);
+          document.body.classList.toggle("mobile-info-near-footer", y >= footerThreshold);
+          if (!show) {
+            const wrap = document.querySelector(".footer-legal-wrap");
+            const btn = document.getElementById("footerLegalToggle");
+            const panel = document.getElementById("footerLegalPanel");
+            if (wrap && btn && panel && wrap.classList.contains("is-open")) {
+              wrap.classList.remove("is-open");
+              btn.setAttribute("aria-expanded", "false");
+              panel.setAttribute("aria-hidden", "true");
+              panel.setAttribute("inert", "");
+            }
+          }
+          ticking = false;
+        });
+      }
+
+      window.addEventListener("scroll", update, { passive: true });
+      update();
+
+      // Once site-entered: hero is gone — always show the button, stop threshold logic
+      if ("MutationObserver" in window) {
+        const htmlEl = document.documentElement;
+        const siteEnteredObserver = new MutationObserver(() => {
+          if (htmlEl.classList.contains("site-entered")) {
+            siteEnteredObserver.disconnect();
+            requestAnimationFrame(() => {
+              showThreshold = 0;   // scrollY >= 0 is always true → always show
+              footerThreshold = footer ? footer.offsetTop - window.innerHeight + 96 : Infinity;
+              update();
+            });
+          }
+        });
+        siteEnteredObserver.observe(htmlEl, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
 
     function setupOrderActionsVisibility() {
       const hero = document.querySelector(".home-hero");
       let threshold = hero ? hero.offsetTop + hero.offsetHeight - 120 : 420;
 
       function recacheThreshold() {
-        threshold = hero ? hero.offsetTop + hero.offsetHeight - 120 : 420;
+        threshold = hero && hero.offsetParent !== null && hero.offsetHeight > 0
+          ? hero.offsetTop + hero.offsetHeight - 120
+          : 420;
       }
       window.addEventListener("resize", recacheThreshold, { passive: true });
 
@@ -1188,6 +1533,21 @@ ${productLine}
 
       window.addEventListener("scroll", update, { passive: true });
       update();
+
+      // Once site-entered: hero is gone — always show the cart
+      if ("MutationObserver" in window) {
+        const htmlEl = document.documentElement;
+        const obs = new MutationObserver(() => {
+          if (htmlEl.classList.contains("site-entered")) {
+            obs.disconnect();
+            requestAnimationFrame(() => {
+              threshold = -Infinity; // always true → always show
+              update();
+            });
+          }
+        });
+        obs.observe(htmlEl, { attributes: true, attributeFilter: ["class"] });
+      }
     }
 
     let hiddenAdminClickCount = 0;
@@ -1243,31 +1603,31 @@ ${productLine}
 
     function setupHeaderColorSwitch() {
       const header = document.querySelector(".site-header");
-      if (!header || !("IntersectionObserver" in window)) return;
+      if (!header) return;
 
-      const lightSections = document.querySelectorAll(".editorial, .contact-section, .final");
-      if (!lightSections.length) return;
+      const lightSections = document.querySelectorAll(".editorial, .home-opening, .contact-section, .final");
+      const hero = document.querySelector(".home-hero");
 
-      const observer = new IntersectionObserver(
-        () => {
-          const isOnLight = Array.from(lightSections).some((section) => {
-            const rect = section.getBoundingClientRect();
-            return rect.top <= 46 && rect.bottom > 0;
-          });
-          header.classList.toggle("header--on-light", isOnLight);
-        },
-        { threshold: [0, 0.01, 0.1], rootMargin: "0px 0px -94% 0px" }
-      );
-
-      lightSections.forEach((section) => observer.observe(section));
-
-      window.addEventListener("scroll", () => {
+      const updateHeaderState = () => {
         const isOnLight = Array.from(lightSections).some((section) => {
           const rect = section.getBoundingClientRect();
           return rect.top <= 46 && rect.bottom > 0;
         });
+        const heroBottom = hero ? hero.getBoundingClientRect().bottom : Number.POSITIVE_INFINITY;
         header.classList.toggle("header--on-light", isOnLight);
-      }, { passive: true });
+        header.classList.toggle("header--past-hero", heroBottom <= 46);
+      };
+
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(updateHeaderState, { threshold: [0, 0.01, 0.1], rootMargin: "0px 0px -94% 0px" });
+        lightSections.forEach((section) => observer.observe(section));
+        if (hero) observer.observe(hero);
+      }
+
+      updateHeaderState();
+      window.addEventListener("scroll", updateHeaderState, { passive: true });
+      window.addEventListener("resize", updateHeaderState, { passive: true });
+      window.addEventListener("lior:site-entered", updateHeaderState);
     }
 
     function setupHiddenAdminEntry() {

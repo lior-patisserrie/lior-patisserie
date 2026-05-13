@@ -3,27 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ניהול אתר Lior's Pâtisserie</title>
-  <link rel="icon" href="assets/icons/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
-  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <title>Admin Pâtisserie</title>
+  <link rel="icon" href="assets/icons/admin/admin-favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/admin/admin-favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/admin/admin-favicon-16x16.png">
+  <link rel="apple-touch-icon" href="assets/icons/admin/admin-apple-touch-icon.png">
+  <link rel="manifest" href="./admin.webmanifest?v=30">
   <meta name="theme-color" content="#3D2249">
+  <meta name="app-version" content="30">
+  <meta name="apple-mobile-web-app-title" content="Admin Pâtisserie">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preload" href="assets/fonts/IBMPlexSansHebrew-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/fonts/Lora-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="admin.css">
 </head>
 <body>
   <main class="admin-shell">
-    <header class="admin-hero" aria-label="ניהול אתר Lior's Pâtisserie">
+    <header class="admin-hero" aria-label="Admin Pâtisserie">
       <div class="brand-panel">
-        <img class="admin-logo" src="assets/logo.png" alt="Lior's Pâtisserie" width="96" height="96" data-admin-trigger="true">
+        <img class="admin-logo" src="assets/logo.png" alt="Admin Pâtisserie" width="96" height="96" data-admin-trigger="true">
         <div>
-          <p class="eyebrow">Lior's Pâtisserie</p>
-          <h1>ניהול אתר Lior's Pâtisserie</h1>
+          <p class="eyebrow">Admin Pâtisserie</p>
+          <h1>Admin Pâtisserie</h1>
         </div>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <div class="admin-hero-actions">
         <a class="ghost-link" href="index.html">צפייה באתר</a>
         <button id="logoutButton" class="ghost-link hidden" type="button">התנתקות</button>
       </div>
@@ -49,17 +54,34 @@
     </section>
 
     <section id="adminApp" class="hidden">
-      <nav class="admin-tabs" aria-label="ניווט אזורי ניהול">
-        <a href="#heroPanel">תמונת פתיחה</a>
-        <a href="#flavorsPanel">אזור הטעמים</a>
-        <a href="#categoriesPanel">סדרות עוגות</a>
-        <a href="#productsPanel">מוצרים</a>
-        <a href="#handmadePanel">עבודת יד</a>
-        <a href="#contactPanel">פרטי קשר</a>
-        <a href="#instagramPanel">אינסטגרם</a>
+      <nav class="admin-domain-menu" aria-label="בחירת תחום ניהול">
+        <button class="admin-domain-card" type="button" data-admin-section-card="heroPanel">
+          <span>עמוד הבית</span>
+          <small>תמונת פתיחה ולוגו</small>
+        </button>
+        <button class="admin-domain-card" type="button" data-admin-section-card="productsPanel">
+          <span>מוצרים</span>
+          <small>ניהול שלוש סדרות המוצרים</small>
+        </button>
+        <button class="admin-domain-card" type="button" data-admin-section-card="flavorsPanel">
+          <span>עמוד הטעמים</span>
+          <small>כותרת וטקסט פתיחה</small>
+        </button>
+        <button class="admin-domain-card" type="button" data-admin-section-card="handmadePanel">
+          <span>עבודת יד</span>
+          <small>תוכן אישי או נקודות כלליות</small>
+        </button>
+        <button class="admin-domain-card" type="button" data-admin-section-card="contactPanel">
+          <span>פרטי הזמנה ויצירת קשר</span>
+          <small>וואטסאפ, מייל וטקסטים</small>
+        </button>
+        <button class="admin-domain-card" type="button" data-admin-section-card="instagramPanel">
+          <span>אזור אינסטגרם</span>
+          <small>משפט הסיום וקישור לאינסטגרם</small>
+        </button>
       </nav>
 
-      <section class="editor-card" id="heroPanel">
+      <section class="editor-card admin-section-panel" id="heroPanel" hidden>
         <div class="section-heading">
           <span class="section-number">01</span>
           <div>
@@ -73,7 +95,7 @@
               <img class="preview" data-preview="hero_image" alt="תצוגה מקדימה לתמונת פתיחה" loading="lazy" decoding="async">
               <span class="admin-preview-placeholder">אין תמונה זמינה</span>
             </div>
-            <input data-setting="hero_image" type="url" placeholder="A7405559-hero.png או כתובת מלאה">
+            <input data-setting="hero_image" type="url" placeholder="כתובת Supabase Storage מלאה">
             <input data-upload="hero_image" data-folder="hero" data-max-width="1600" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
             <span class="hint">אם השדה ריק, האתר יציג את תמונת הפתיחה הקבועה.</span>
           </label>
@@ -87,12 +109,13 @@
           </label>
         </div>
         <div class="actions-row">
-          <button class="admin-button" type="button" data-save-settings="hero-settings">שמירה</button>
+          <button class="admin-button" type="button" data-save-settings="hero-settings">שמירת עמוד הבית</button>
+          <button class="admin-button muted" type="button" data-close-admin-section>חזרה לתפריט</button>
           <div class="notice" data-notice="hero-settings"></div>
         </div>
       </section>
 
-      <section class="editor-card" id="flavorsPanel">
+      <section class="editor-card admin-section-panel" id="flavorsPanel" hidden>
         <div class="section-heading">
           <span class="section-number">02</span>
           <div>
@@ -105,77 +128,95 @@
             <input data-setting="flavors_title" type="text" placeholder="הטעמים שלנו">
           </label>
           <label class="field-label wide">טקסט פתיחה באזור הטעמים
-            <textarea data-setting="flavors_intro_primary" data-merged-setting="flavors_intro_secondary" placeholder="ב־Lior’s Pâtisserie כל עוגיית Crumble..."></textarea>
+            <textarea data-setting="flavors_intro_primary" data-merged-setting="flavors_intro_secondary" placeholder="ב־Lior's Pâtisserie כל עוגיית Crumble..."></textarea>
           </label>
         </div>
         <div class="actions-row">
           <button class="admin-button" type="button" data-save-settings="flavors-settings">שמירת אזור הטעמים</button>
+          <button class="admin-button muted" type="button" data-close-admin-section>חזרה לתפריט</button>
           <div class="notice" data-notice="flavors-settings"></div>
         </div>
       </section>
 
-      <section class="editor-card" id="categoriesPanel">
+      <section class="editor-card admin-section-panel" id="productsPanel" hidden>
         <div class="section-heading">
           <span class="section-number">03</span>
           <div>
-            <h2>סדרות עוגות</h2>
-            <p>כותרות וכותרות משנה לכל אחת מ-3 הסדרות המוצגות באתר.</p>
-          </div>
-        </div>
-        <div class="admin-categories-settings">
-          <div class="admin-category-settings-row">
-            <span class="admin-category-settings-label">סדרה ראשונה</span>
-            <div class="grid two-columns">
-              <label class="field-label">כותרת ראשית
-                <input data-setting="category_1_title" type="text" placeholder="סדרת עוגות ראשונה">
-              </label>
-              <label class="field-label">כותרת משנה
-                <input data-setting="category_1_subtitle" type="text" placeholder="מגוון עוגות סדרה ראשונה">
-              </label>
-            </div>
-          </div>
-          <div class="admin-category-settings-row">
-            <span class="admin-category-settings-label">סדרה שניה</span>
-            <div class="grid two-columns">
-              <label class="field-label">כותרת ראשית
-                <input data-setting="category_2_title" type="text" placeholder="סדרת עוגות שניה">
-              </label>
-              <label class="field-label">כותרת משנה
-                <input data-setting="category_2_subtitle" type="text" placeholder="מגוון עוגות סדרה שניה">
-              </label>
-            </div>
-          </div>
-          <div class="admin-category-settings-row">
-            <span class="admin-category-settings-label">סדרה שלישית</span>
-            <div class="grid two-columns">
-              <label class="field-label">כותרת ראשית
-                <input data-setting="category_3_title" type="text" placeholder="סדרת עוגות שלישית">
-              </label>
-              <label class="field-label">כותרת משנה
-                <input data-setting="category_3_subtitle" type="text" placeholder="מגוון עוגות סדרה שלישית">
-              </label>
-            </div>
-          </div>
-        </div>
-        <div class="actions-row">
-          <button class="admin-button" type="button" data-save-settings="categories-settings">שמירת כותרות הסדרות</button>
-          <div class="notice" data-notice="categories-settings"></div>
-        </div>
-      </section>
-
-      <section class="editor-card" id="productsPanel">
-        <div class="section-heading">
-          <span class="section-number">04</span>
-          <div>
             <h2>מוצרים</h2>
-            <p>המוצרים מחולקים ל-3 סדרות (6 מוצרים בכל סדרה). לחץ על מוצר לעריכה, שינוי תמונה, מחיר, או הסתרה מהאתר.</p>
+            <p>ניהול כותרות ומוצרים לפי שלוש סדרות.</p>
           </div>
         </div>
-        <div class="actions-row top-action">
-          <button id="addProduct" class="admin-button" type="button">הוספת מוצר חדש</button>
-          <div class="notice" data-notice="products"></div>
+
+        <nav class="series-tabs-nav" aria-label="בחירת סדרה">
+          <button type="button" class="series-tab-btn is-active" data-series-tab-target="1" aria-selected="true">סדרת מוצרים ראשונה</button>
+          <button type="button" class="series-tab-btn" data-series-tab-target="2" aria-selected="false">סדרת מוצרים שנייה</button>
+          <button type="button" class="series-tab-btn" data-series-tab-target="3" aria-selected="false">סדרת מוצרים שלישית</button>
+          <button type="button" class="series-tab-btn" data-series-tab-target="none" aria-selected="false">ללא סדרה</button>
+        </nav>
+
+        <div class="series-tab-panel" data-series-tab="1">
+          <div class="grid two-columns">
+            <label class="field-label">כותרת סדרה
+              <input data-setting="category_1_title" type="text" placeholder="סדרת עוגות ראשונה">
+            </label>
+            <label class="field-label">כותרת משנה / תיאור קצר
+              <input data-setting="category_1_subtitle" type="text" placeholder="מגוון עוגות סדרה ראשונה">
+            </label>
+          </div>
+          <div class="actions-row">
+            <button class="admin-button" type="button" data-save-settings="series-1-settings">שמירת כותרות</button>
+            <button class="admin-button secondary" type="button" data-add-product-series="1">הוספת מוצר</button>
+            <div class="notice" data-notice="series-1-settings"></div>
+          </div>
+          <div id="productsAdmin1" class="admin-series-products" data-products-series="1"></div>
         </div>
-        <div id="productsAdmin"></div>
+
+        <div class="series-tab-panel" data-series-tab="2" hidden>
+          <div class="grid two-columns">
+            <label class="field-label">כותרת סדרה
+              <input data-setting="category_2_title" type="text" placeholder="סדרת עוגות שנייה">
+            </label>
+            <label class="field-label">כותרת משנה / תיאור קצר
+              <input data-setting="category_2_subtitle" type="text" placeholder="מגוון עוגות סדרה שנייה">
+            </label>
+          </div>
+          <div class="actions-row">
+            <button class="admin-button" type="button" data-save-settings="series-2-settings">שמירת כותרות</button>
+            <button class="admin-button secondary" type="button" data-add-product-series="2">הוספת מוצר</button>
+            <div class="notice" data-notice="series-2-settings"></div>
+          </div>
+          <div id="productsAdmin2" class="admin-series-products" data-products-series="2"></div>
+        </div>
+
+        <div class="series-tab-panel" data-series-tab="3" hidden>
+          <div class="grid two-columns">
+            <label class="field-label">כותרת סדרה
+              <input data-setting="category_3_title" type="text" placeholder="סדרת עוגות שלישית">
+            </label>
+            <label class="field-label">כותרת משנה / תיאור קצר
+              <input data-setting="category_3_subtitle" type="text" placeholder="מגוון עוגות סדרה שלישית">
+            </label>
+          </div>
+          <div class="actions-row">
+            <button class="admin-button" type="button" data-save-settings="series-3-settings">שמירת כותרות</button>
+            <button class="admin-button secondary" type="button" data-add-product-series="3">הוספת מוצר</button>
+            <div class="notice" data-notice="series-3-settings"></div>
+          </div>
+          <div id="productsAdmin3" class="admin-series-products" data-products-series="3"></div>
+        </div>
+
+        <div class="series-tab-panel" data-series-tab="none" hidden>
+          <p class="hint">מאגר מוצרים פנימי באדמין. מוצרים שמוגדרים כאן לא יוצגו באתר באף סדרה.</p>
+          <div class="actions-row">
+            <button class="admin-button secondary" type="button" data-add-product-series="none">הוספת מוצר</button>
+            <div class="notice" data-notice="series-none-settings"></div>
+          </div>
+          <div id="productsAdminNone" class="admin-series-products" data-products-series="none"></div>
+        </div>
+
+        <div class="actions-row actions-row--footer">
+          <button class="admin-button muted" type="button" data-close-admin-section>חזרה לתפריט</button>
+        </div>
       </section>
 
       <div id="productDrawerBackdrop" class="product-drawer-backdrop" hidden aria-hidden="true"></div>
@@ -197,52 +238,72 @@
         </div>
       </aside>
 
-      <section class="editor-card" id="handmadePanel">
+      <section class="editor-card admin-section-panel" id="handmadePanel" hidden>
         <div class="section-heading">
           <span class="section-number">04</span>
           <div>
             <h2>עבודת יד</h2>
-            <p>הכותרת והטקסט של אזור עבודת היד, ומתחתיהם כרטיסי מידע קצרים שמסבירים מה מיוחד אצלנו.</p>
+            <p>בחירה ועריכה של התוכן שמוצג ליד הסרטון: טקסט אישי של ליאור או שלוש נקודות כלליות בוטיקיות.</p>
           </div>
         </div>
-        <div class="image-grid" style="margin-bottom:18px">
-          <label class="field-label image-card">תמונת אזור עבודת יד
-            <div class="admin-preview-shell admin-preview-shell--card" data-setting-preview="handmade_image">
-              <img class="preview" data-preview="handmade_image" alt="תצוגה מקדימה לתמונת עבודת יד" loading="lazy" decoding="async">
-              <span class="admin-preview-placeholder">אין תמונה זמינה</span>
-            </div>
-            <input data-setting="handmade_image" type="url" placeholder="כתובת תמונה או העלאה מטה">
-            <input data-upload="handmade_image" data-folder="editorial" data-max-width="1400" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
-            <span class="hint">אם השדה ריק, תוצג תמונת ברירת המחדל.</span>
+        <div class="handmade-admin-mode" aria-label="סוג תוכן בעמוד עבודת יד">
+          <p class="admin-choice-title">סוג תוכן בעמוד עבודת יד</p>
+          <div class="admin-choice-tabs" role="radiogroup" aria-label="סוג תוכן בעמוד עבודת יד">
+            <label class="admin-choice-option">
+              <input data-setting="handmade_content_mode" data-handmade-mode-radio type="radio" name="handmadeContentMode" value="personal" checked>
+              <span>אישי</span>
+            </label>
+            <label class="admin-choice-option">
+              <input data-setting="handmade_content_mode" data-handmade-mode-radio type="radio" name="handmadeContentMode" value="general">
+              <span>כללי</span>
+            </label>
+          </div>
+        </div>
+        <div class="grid two-columns handmade-admin-fields" data-handmade-fields="personal">
+          <label class="field-label">כותרת קטנה
+            <input data-setting="handmade_personal_label" type="text" placeholder="כמה מילים ממני">
+          </label>
+          <label class="field-label">כותרת ראשית
+            <input data-setting="handmade_personal_title" type="text" placeholder="אני כאן כדי להמתיק לכם את היום">
+          </label>
+          <label class="field-label wide">פסקה ראשונה
+            <textarea data-setting="handmade_personal_paragraph_1" placeholder="תמיד אהבתי לקחת רגע פשוט..."></textarea>
+          </label>
+          <label class="field-label wide">פסקה שנייה
+            <textarea data-setting="handmade_personal_paragraph_2" placeholder="כל עוגייה, מארז וקינוח..."></textarea>
+          </label>
+          <label class="field-label wide">משפט הנעה לפעולה
+            <input data-setting="handmade_personal_cta" type="text" placeholder="מוכנים לבחור את הרגע המתוק שלכם?">
           </label>
         </div>
-        <div class="grid two-columns">
-          <label class="field-label">תגית קטנה מעל אזור עבודת יד
-            <input data-setting="handmade_label" type="text" placeholder="- עבודת יד -">
+        <div class="grid two-columns handmade-admin-fields" data-handmade-fields="general" hidden>
+          <label class="field-label wide">נקודה כללית 1
+            <input data-setting="handmade_general_bullet_1" type="text" placeholder="רגעים יפים מתחילים בפרטים הקטנים.">
           </label>
-          <label class="field-label">כותרת אזור עבודת יד
-            <input data-setting="handmade_title" type="text" placeholder="הפרטים הקטנים שעושים את ההבדל">
+          <label class="field-label wide">נקודה כללית 2
+            <input data-setting="handmade_general_bullet_2" type="text" placeholder="כל קינוח משלב טעם, יופי והמון מחשבה.">
           </label>
-          <label class="field-label wide">טקסט אזור עבודת יד
-            <textarea data-setting="handmade_text" placeholder="מהבצק ועד הקרם..."></textarea>
+          <label class="field-label wide">נקודה כללית 3
+            <input data-setting="handmade_general_bullet_3" type="text" placeholder="התוצאה היא חוויה מתוקה שנשארת בלב.">
+          </label>
+        </div>
+        <div class="grid two-columns handmade-admin-common">
+          <label class="field-label">טקסט הכפתור
+            <input data-setting="handmade_button_text" type="text" placeholder="לצפייה במוצרים">
+          </label>
+          <label class="field-label">קישור / Anchor של הכפתור
+            <input data-setting="handmade_button_anchor" type="text" placeholder="#products">
           </label>
         </div>
         <div class="actions-row">
           <button class="admin-button" type="button" data-save-settings="handmade-settings">שמירת אזור עבודת יד</button>
+          <button class="admin-button muted" type="button" data-close-admin-section>חזרה לתפריט</button>
           <div class="notice" data-notice="handmade-settings"></div>
         </div>
 
-        <div class="subsection-head">
-          <div>
-            <h3>כרטיסי "מה מיוחד אצלנו"</h3>
-            <p class="hint">באתר מוצגים כרטיסי המידע עם תמונה או אייקון ברירת מחדל. ניתן להסתיר כרטיס מהאתר או לשמור שינויים לכל שורה.</p>
-          </div>
-        </div>
-        <div id="featuresAdmin" class="stack-list"></div>
-        <div class="notice" data-notice="features"></div>
       </section>
 
-      <section class="editor-card" id="contactPanel">
+      <section class="editor-card admin-section-panel" id="contactPanel" hidden>
         <div class="section-heading">
           <span class="section-number">05</span>
           <div>
@@ -261,7 +322,7 @@
             <input data-setting="whatsapp_number" type="tel" placeholder="972506422900">
           </label>
           <label class="field-label">מייל באזור צור קשר
-            <input data-setting="contact_email" type="email" placeholder="liornahum1911@gmail.com">
+            <input data-setting="contact_email" type="email" placeholder="lior.patisserie@outlook.com">
           </label>
           <label class="field-label">חתימה מתחת לכפתור באזור צור קשר
             <input data-setting="contact_signature_text" type="text" placeholder="באהבה, ליאור">
@@ -272,11 +333,12 @@
         </div>
         <div class="actions-row">
           <button class="admin-button" type="button" data-save-settings="contact-settings">שמירת אזור צור קשר</button>
+          <button class="admin-button muted" type="button" data-close-admin-section>חזרה לתפריט</button>
           <div class="notice" data-notice="contact-settings"></div>
         </div>
       </section>
 
-      <section class="editor-card" id="instagramPanel">
+      <section class="editor-card admin-section-panel" id="instagramPanel" hidden>
         <div class="section-heading">
           <span class="section-number">06</span>
           <div>
@@ -297,6 +359,7 @@
         </div>
         <div class="actions-row">
           <button class="admin-button" type="button" data-save-settings="instagram-settings">שמירת משפט אינסטגרם</button>
+          <button class="admin-button muted" type="button" data-close-admin-section>חזרה לתפריט</button>
           <div class="notice" data-notice="instagram-settings"></div>
         </div>
       </section>
@@ -306,5 +369,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="admin.js"></script>
+  <script src="./pwa-register.js?v=30" defer></script>
 </body>
 </html>

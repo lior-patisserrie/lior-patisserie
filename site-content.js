@@ -1,10 +1,11 @@
 (function () {
-  const LOCAL_PRODUCT_DIR = "prdimages/";
   const IMAGE_SETTINGS = [
     "hero_image",
     "hero_logo_image",
     "handmade_image"
   ];
+  const PRODUCTS_PER_CATEGORY = 9;
+
   const TEXT_SETTINGS = [
     "flavors_title",
     "flavors_intro_primary",
@@ -18,6 +19,17 @@
     "handmade_label",
     "handmade_title",
     "handmade_text",
+    "handmade_content_mode",
+    "handmade_personal_label",
+    "handmade_personal_title",
+    "handmade_personal_paragraph_1",
+    "handmade_personal_paragraph_2",
+    "handmade_personal_cta",
+    "handmade_general_bullet_1",
+    "handmade_general_bullet_2",
+    "handmade_general_bullet_3",
+    "handmade_button_text",
+    "handmade_button_anchor",
     "contact_label",
     "contact_title",
     "contact_text",
@@ -36,7 +48,19 @@
     return typeof value === "string" && value.trim().length > 0;
   }
 
-  const FEATURE_ICON_FALLBACK = `<svg class="pastry-icon" viewBox="0 0 48 48" focusable="false" aria-hidden="true"><path d="M16 9 L32 9 L28 33 L20 33 Z" fill="currentColor" opacity="0.88"/><path d="M16 9 Q24 6 32 9" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.5"/><path d="M20 33 L21.5 37 L26.5 37 L28 33" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/><path d="M23 37 Q20 40 22 43 Q24 45 26 43 Q28 40 25 37" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"/></svg>`;
+  const FEATURE_ICON_FALLBACKS = [
+    `<svg class="pastry-icon" viewBox="0 0 48 48" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 34 L34 16"/><path d="M13 37 L18 32"/><path d="M31 13 L36 18"/><path d="M29 18 C24 13 18 12 14 16 C10 20 11 26 16 31"/><path d="M18 29 C15 25 15 21 17 19 C20 16 24 17 27 20"/></svg>`,
+    `<svg class="pastry-icon" viewBox="0 0 48 48" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="14" width="24" height="20" rx="3"/><path d="M12 22 H36"/><path d="M20 14 V34"/><path d="M28 14 V34"/><path d="M16 28 H20"/><path d="M28 28 H32"/></svg>`,
+    `<svg class="pastry-icon" viewBox="0 0 48 48" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="20" width="26" height="17" rx="3"/><path d="M10 20 H38"/><path d="M24 20 V37"/><path d="M14 20 C12 16 14 12 18 13 C21 14 23 17 24 20"/><path d="M34 20 C36 16 34 12 30 13 C27 14 25 17 24 20"/><path d="M15 37 H33"/></svg>`
+  ];
+
+  function featureIconFallback(feature, index) {
+    const title = String((feature && feature.title) || "").trim();
+    if (/טעמים|שוקולד|קרם/.test(title)) return FEATURE_ICON_FALLBACKS[1];
+    if (/חגיגי|מפנק|מתנה|אירוח/.test(title)) return FEATURE_ICON_FALLBACKS[2];
+    if (/עבודת|יד|אישי/.test(title)) return FEATURE_ICON_FALLBACKS[0];
+    return FEATURE_ICON_FALLBACKS[index % FEATURE_ICON_FALLBACKS.length];
+  }
 
   const LEGACY_TEXT_KEY_ALIASES = {
     hero_title: "flavors_title",
@@ -63,13 +87,9 @@
   }
 
   function fallbackProducts() {
-    try {
-      if (Array.isArray(products)) return products;
-    } catch (error) {
-      return [];
-    }
     return [];
   }
+
 
   function normalizePhone(value) {
     return String(value || "").replace(/[^0-9]/g, "");
@@ -95,42 +115,33 @@
     return value;
   }
 
-  function getLocalProductImage(productName) {
-    const match = fallbackProducts().find((item) => item.name === productName);
-    return match ? match.image : "";
-  }
-
-  function getLocalProductCardImage(productName) {
-    const match = fallbackProducts().find((item) => item.name === productName);
-    if (!match) return "";
-    return match.cardImage || match.image || "";
-  }
-
   function normalizeProductMediaPath(value) {
     if (!hasText(value)) return "";
     const trimmed = String(value).trim();
     if (typeof window.normalizeImagePath === "function") {
       return window.normalizeImagePath(trimmed);
     }
-    let p = trimmed.replace(/\\/g, "/").replace(/^\.\/+/, "");
-    while (/^prdimages\/prdimages\//i.test(p)) {
-      p = p.replace(/^prdimages\//i, "");
-    }
+    const p = trimmed.replace(/\\/g, "/").replace(/^\.\/+/, "");
     if (!p) return "";
     if (/^https?:\/\//i.test(p) || p.startsWith("//") || p.startsWith("/")) return p;
-    if (/^prdimages\//i.test(p)) return p.replace(/^prdimages\//i, "prdimages/");
     if (/^(assets|images|attached_assets)\//i.test(p)) return p;
-    return `prdimages/${p}`;
+    return "";
   }
 
   function setRemoteImageWithFallback(img, imageUrl) {
     if (!img || !hasText(imageUrl)) return;
 
     const fallbackSrc = img.getAttribute("src") || "";
-    const fallbackDataImg = img.dataset.img || img.dataset.productImage || "";
     const placeholder = window.LIOR_IMAGE_PLACEHOLDER || "";
 
     const nextSrc = normalizeProductMediaPath(imageUrl);
+    if (!nextSrc) {
+      if (placeholder) {
+        img.src = placeholder;
+        img.classList.add("is-loaded");
+      }
+      return;
+    }
     img.onload = function () {
       img.classList.add("is-loaded");
     };
@@ -141,14 +152,6 @@
     }
     img.onerror = function () {
       img.onerror = null;
-      if (fallbackDataImg && typeof window.setImageWithFallback === "function") {
-        window.setImageWithFallback(img, fallbackDataImg);
-        return;
-      }
-      if (fallbackSrc) {
-        img.src = fallbackSrc;
-        return;
-      }
       if (placeholder) {
         img.src = placeholder;
         img.classList.add("is-loaded");
@@ -166,6 +169,90 @@
       });
     });
   }
+
+  const HANDMADE_DEFAULTS = {
+    handmade_content_mode: "personal",
+    handmade_personal_label: "כמה מילים ממני",
+    handmade_personal_title: "אני כאן כדי להמתיק לכם את היום",
+    handmade_personal_paragraph_1: "תמיד אהבתי לקחת רגע פשוט ולהפוך אותו למשהו קטן, מתוק ומרגש. בשבילי קינוח הוא לא רק טעם — הוא דרך לשמח, לרגש ולהשאיר זיכרון טוב.",
+    handmade_personal_paragraph_2: "כל עוגייה, מארז וקינוח נוצרים מתוך אהבה לפרטים הקטנים, לאסתטיקה ולטעם מדויק.",
+    handmade_personal_cta: "מוכנים לבחור את הרגע המתוק שלכם?",
+    handmade_general_bullet_1: "רגעים יפים מתחילים בפרטים הקטנים.",
+    handmade_general_bullet_2: "כל קינוח משלב טעם, יופי והמון מחשבה.",
+    handmade_general_bullet_3: "התוצאה היא חוויה מתוקה שנשארת בלב.",
+    handmade_button_text: "לצפייה במוצרים",
+    handmade_button_anchor: "#products"
+  };
+
+  function settingOrDefault(settings, key) {
+    return hasText(settings[key]) ? settings[key].trim() : HANDMADE_DEFAULTS[key];
+  }
+
+  function safeHandmadeButtonHref(value) {
+    const href = hasText(value) ? value.trim() : "#products";
+    if (href.startsWith("#") || href.startsWith("/") || /^https?:\/\//i.test(href)) return href;
+    return "#products";
+  }
+
+  function applyHandmadeContent(settings) {
+    const section = document.querySelector("[data-handmade-section]");
+    if (!section) return;
+
+    const mode = settingOrDefault(settings, "handmade_content_mode") === "general" ? "general" : "personal";
+    const copy = section.querySelector("[data-handmade-copy]");
+    if (!copy) return;
+
+    const buttonText = settingOrDefault(settings, "handmade_button_text");
+    const buttonAnchor = safeHandmadeButtonHref(settingOrDefault(settings, "handmade_button_anchor"));
+
+    if (mode === "general") {
+      const bullets = [
+        settingOrDefault(settings, "handmade_general_bullet_1"),
+        settingOrDefault(settings, "handmade_general_bullet_2"),
+        settingOrDefault(settings, "handmade_general_bullet_3")
+      ].filter(hasText);
+
+      copy.classList.add("is-general-mode");
+      copy.setAttribute("aria-label", "נקודות בולטות על עבודת היד");
+      copy.innerHTML = `
+        <ul class="handmade-general-list">
+          ${bullets.map((text) => `<li><span>${escapeHtml(text)}</span></li>`).join("")}
+        </ul>
+        <a class="handmade-arrow-link" href="${escapeHtml(buttonAnchor)}" aria-label="${escapeHtml(buttonText)}">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <line x1="18" y1="4" x2="18" y2="30" stroke="#c8a96a" stroke-width="1.5" stroke-linecap="round"/>
+            <polyline points="9,21 18,31 27,21" fill="none" stroke="#c8a96a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      `;
+      return;
+    }
+
+    const label = settingOrDefault(settings, "handmade_personal_label");
+    const title = settingOrDefault(settings, "handmade_personal_title");
+    const paragraph1 = settingOrDefault(settings, "handmade_personal_paragraph_1");
+    const paragraph2 = settingOrDefault(settings, "handmade_personal_paragraph_2");
+    const cta = settingOrDefault(settings, "handmade_personal_cta");
+
+    copy.classList.remove("is-general-mode");
+    copy.setAttribute("aria-label", "כמה מילים מליאור");
+    copy.innerHTML = `
+      <p class="handmade-kicker">${escapeHtml(label)}</p>
+      <h2 id="handmade-title">${escapeHtml(title)}</h2>
+      <div class="handmade-body">
+        ${[paragraph1, paragraph2].filter(hasText).map((text) => `<p>${escapeHtml(text)}</p>`).join("")}
+      </div>
+      <p class="handmade-signature">באהבה, ליאור <span class="handmade-heart" aria-hidden="true">💜</span></p>
+      <p class="handmade-question">${escapeHtml(cta)}</p>
+      <a class="handmade-arrow-link" href="${escapeHtml(buttonAnchor)}" aria-label="${escapeHtml(buttonText)}">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <line x1="18" y1="4" x2="18" y2="30" stroke="#c8a96a" stroke-width="1.5" stroke-linecap="round"/>
+          <polyline points="9,21 18,31 27,21" fill="none" stroke="#c8a96a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    `;
+  }
+
 
   function applyContactSettings(settings) {
     const phone = normalizeWhatsappPhone(settings.whatsapp_number || "") || normalizeWhatsappPhone("972506422900");
@@ -204,7 +291,7 @@
 
   function buildWhatsAppUrl(phone, productName = "") {
     const productLine = productName ? `מוצר / הזמנה: ${productName}` : "מוצר / הזמנה:";
-    const message = `שלום ליאור, אשמח לבצע הזמנה מ־Lior’s Pâtisserie.\n${productLine}\nכמות:\nשם מלא:\nטלפון:`;
+    const message = `שלום ליאור, אשמח לבצע הזמנה מ־Lior's Pâtisserie.\n${productLine}\nכמות:\nשם מלא:\nטלפון:`;
     return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
   }
 
@@ -236,34 +323,22 @@
   }
 
   function productImageValue(product) {
-    const localImage = getLocalProductImage(product.name || "");
-    if (hasText(localImage)) return normalizeProductMediaPath(localImage);
     if (hasText(product.image_url)) return normalizeProductMediaPath(product.image_url);
-    return "";
-  }
-
-  function remapLegacyCardFilename(path) {
-    return String(path || "")
-      .trim()
-      .replace(/A(\d+)-card\.webp/gi, "A$1.webp");
+    return window.LIOR_IMAGE_PLACEHOLDER || "";
   }
 
   function productCardImageValue(product) {
-    if (hasText(product.card_image_url)) {
-      const c = remapLegacyCardFilename(String(product.card_image_url).trim());
-      return normalizeProductMediaPath(c);
-    }
-    const localCardImage = getLocalProductCardImage(product.name || "");
-    if (hasText(localCardImage)) return normalizeProductMediaPath(localCardImage);
-    return productImageValue(product);
+    if (hasText(product.card_image_url)) return normalizeProductMediaPath(product.card_image_url);
+    if (hasText(product.image_url)) return normalizeProductMediaPath(product.image_url);
+    return window.LIOR_IMAGE_PLACEHOLDER || "";
   }
+
 
   /** True when a dedicated card file exists (not only falling back to full image_url). */
   function hasExplicitCardSource(product) {
-    if (hasText(product.card_image_url)) return true;
-    const match = fallbackProducts().find((item) => item.name === product.name);
-    return !!(match && hasText(match.cardImage));
+    return hasText(product.card_image_url);
   }
+
 
   function isRemoteImageValue(value) {
     const s = String(value || "").trim();
@@ -311,22 +386,9 @@
   function buildProductCardHtml(product, globalIndex) {
     const fullImageValue = productImageValue(product);
     const cardImageValue = productCardImageValue(product);
-    const fullForLightbox = hasText(fullImageValue) ? fullImageValue : cardImageValue;
-    const explicitCard = hasExplicitCardSource(product);
-    const isRemoteGrid = isRemoteImageValue(cardImageValue);
-
-    let srcAttr = "";
-    let dataAttr = "";
-    if (hasText(cardImageValue)) {
-      if (explicitCard && isRemoteGrid) {
-        srcAttr = `src="${escapeHtml(cardImageValue)}"`;
-      } else {
-        dataAttr = `data-product-image="${escapeHtml(cardImageValue)}"`;
-      }
-    }
-
-    const fullAttr = hasText(fullForLightbox) ? `data-full-image="${escapeHtml(fullForLightbox)}"` : "";
-    const eagerFirst = explicitCard && isRemoteGrid && globalIndex < 4;
+    const srcAttr = hasText(cardImageValue) ? `src="${escapeHtml(cardImageValue)}" data-product-image="${escapeHtml(cardImageValue)}"` : "";
+    const fullAttr = hasText(fullImageValue) ? `data-full-image="${escapeHtml(fullImageValue)}"` : "";
+    const eagerFirst = hasText(product.card_image_url) && isRemoteImageValue(cardImageValue) && globalIndex < 4;
     const loadingAttr = eagerFirst ? "eager" : "lazy";
     const fetchPri = eagerFirst ? "high" : "low";
 
@@ -338,7 +400,7 @@
     return `
       <article class="product-card reveal is-visible" data-reveal-ready="true">
         <div class="product-image">
-          <img ${srcAttr} ${dataAttr} ${fullAttr} alt="${escapeHtml(product.name || "")}" width="800" height="688" loading="${loadingAttr}" fetchpriority="${fetchPri}" decoding="async">
+          <img ${srcAttr} ${fullAttr} alt="${escapeHtml(product.name || "")}" width="800" height="688" loading="${loadingAttr}" fetchpriority="${fetchPri}" decoding="async">
         </div>
         <div class="product-body">
           <h3>${escapeHtml(product.name || "")}</h3>
@@ -353,19 +415,68 @@
 
   function hydrateGridImages(grid) {
     grid.querySelectorAll(".product-image img").forEach((img) => {
-      const dataCard = (img.getAttribute("data-product-image") || "").trim();
+      // Skip images that are already fully handled
+      if (img.dataset.imageReady === "true") return;
+      if (img.dataset.imageQueued === "loaded" && img.dataset.imageObserved === "true") return;
+
       const srcAttr = (img.getAttribute("src") || "").trim();
-      const primary = dataCard || (/^https?:\/\//i.test(srcAttr) || srcAttr.startsWith("//") ? srcAttr : "");
-      const fullFb = (img.dataset.fullImage || "").trim();
-      const seed = primary || fullFb;
-      if (typeof window.setImageWithFallback === "function" && seed) {
-        window.setImageWithFallback(img, seed);
-      } else if (window.LIOR_IMAGE_PLACEHOLDER) {
-        img.src = window.LIOR_IMAGE_PLACEHOLDER;
-        img.classList.add("is-loaded");
+      const isRemoteSrc = /^https?:\/\//i.test(srcAttr) || srcAttr.startsWith("//");
+
+      if (isRemoteSrc) {
+        const fullFb = (img.dataset.fullImage || "").trim();
+        const normalizedFull = hasText(fullFb) ? normalizeProductMediaPath(fullFb) : "";
+        const placeholder = window.LIOR_IMAGE_PLACEHOLDER || "";
+        const fallbackOptions = [normalizedFull, placeholder].filter((url) => url && url !== srcAttr);
+        let fallbackIndex = 0;
+
+        img.onload = function () {
+          img.dataset.imageReady = "true";
+          img.dataset.loadedSrc = img.currentSrc || img.src || "";
+          img.classList.add("is-loaded");
+        };
+
+        img.onerror = function () {
+          if (fallbackIndex < fallbackOptions.length) {
+            img.classList.remove("is-loaded");
+            img.src = fallbackOptions[fallbackIndex];
+            fallbackIndex += 1;
+            return;
+          }
+          img.onerror = null;
+        };
+
+        if (img.complete && img.naturalWidth > 0) {
+          img.dataset.imageReady = "true";
+          img.dataset.loadedSrc = img.currentSrc || srcAttr;
+          img.classList.add("is-loaded");
+        }
+        img.dataset.imageQueued = "loaded";
+        img.dataset.imageObserved = "true";
+        return;
       }
-      img.dataset.imageQueued = "loaded";
-      img.dataset.imageObserved = "true";
+
+      // Local image — skip if already observed/queued
+      if (img.dataset.imageObserved === "true") return;
+      if (img.dataset.imageQueued === "loaded") return;
+
+      const dataCard = (img.getAttribute("data-product-image") || "").trim();
+      const fullFb = (img.dataset.fullImage || "").trim();
+      const seed = dataCard || fullFb;
+      if (!seed) return;
+
+      const isEager =
+        img.getAttribute("loading") === "eager" ||
+        img.getAttribute("fetchpriority") === "high" ||
+        img.fetchPriority === "high";
+
+      if (isEager) {
+        if (typeof window.setImageWithFallback === "function") {
+          window.setImageWithFallback(img, seed);
+        }
+        img.dataset.imageQueued = "loaded";
+        img.dataset.imageObserved = "true";
+      }
+      // Lazy local images: leave unset so IntersectionObserver handles them
     });
   }
 
@@ -374,28 +485,92 @@
     if (!grid) return;
     const section = grid.closest(".category-section");
     if (!products.length) {
-      grid.innerHTML = "";
+      clearManagedProducts(grid);
       if (section) section.hidden = true;
       return;
     }
     if (section) section.hidden = false;
+
+    // Only rebuild DOM when the data has actually changed - avoids re-creating img elements
+    // (which strips is-loaded and forces re-fetch) on every Supabase poll / page event
+    const sig = productsSignature(products);
+    if (grid.dataset.productsSignature === sig) {
+      return;
+    }
+
     grid.innerHTML = products.map((product, i) => buildProductCardHtml(product, startIndex + i)).join("");
+    grid.dataset.productsSignature = sig;
     hydrateGridImages(grid);
+  }
+
+  function preloadImageUrl(url) {
+    if (!url) return Promise.resolve();
+    window.__liorPreloadedImages = window.__liorPreloadedImages || new Set();
+    if (window.__liorPreloadedImages.has(url)) return Promise.resolve();
+    window.__liorPreloadedImages.add(url);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => resolve();
+      img.onerror = () => resolve();
+      img.src = url;
+    });
+  }
+
+  function preloadProductImagesInBackground(urls) {
+    const unique = Array.from(new Set(urls.filter(Boolean)));
+    if (!unique.length) return;
+    let index = 0;
+    const batchSize = 2;
+    function runBatch() {
+      const batch = unique.slice(index, index + batchSize);
+      index += batchSize;
+      batch.forEach(preloadImageUrl);
+      if (index < unique.length) {
+        if ("requestIdleCallback" in window) {
+          requestIdleCallback(runBatch, { timeout: 1500 });
+        } else {
+          setTimeout(runBatch, 350);
+        }
+      }
+    }
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(runBatch, { timeout: 1800 });
+    } else {
+      setTimeout(runBatch, 700);
+    }
+  }
+
+  function productSeriesValue(product) {
+    const raw = String(product && product.product_series || "").trim();
+    if (["series_1", "series_2", "series_3", "none"].includes(raw)) return raw;
+    const order = Number(product && product.display_order) || 0;
+    if (order >= 10 && order <= 18) return "series_2";
+    if (order >= 19) return "series_3";
+    if (order > 0) return "series_1";
+    return "none";
+  }
+
+  function productsForSeries(productsList, seriesValue) {
+    return productsList.filter((product) => productSeriesValue(product) === seriesValue);
   }
 
   function renderManagedProducts(rows) {
     if (!Array.isArray(rows)) return;
 
     const activeProducts = rows
-      .filter((product) => product && product.is_active === true && hasText(product.name))
-      .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+      .filter((product) => product && product.is_active === true && hasText(product.name) && productSeriesValue(product) !== "none")
+      .sort((a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0));
 
     const hasNewLayout = !!document.getElementById("productsGrid1");
 
     if (hasNewLayout) {
-      renderCategoryGrid("productsGrid1", activeProducts.slice(0, 6), 0);
-      renderCategoryGrid("productsGrid2", activeProducts.slice(6, 12), 6);
-      renderCategoryGrid("productsGrid3", activeProducts.slice(12, 18), 12);
+      const series1Products = productsForSeries(activeProducts, "series_1");
+      const series2Products = productsForSeries(activeProducts, "series_2");
+      const series3Products = productsForSeries(activeProducts, "series_3");
+      renderCategoryGrid("productsGrid1", series1Products, 0);
+      renderCategoryGrid("productsGrid2", series2Products, series1Products.length);
+      renderCategoryGrid("productsGrid3", series3Products, series1Products.length + series2Products.length);
       refreshDynamicBehaviors();
       return;
     }
@@ -417,7 +592,7 @@
 
     const { data, error } = await client
       .from("products")
-      .select("id,name,description,price,image_url,card_image_url,is_active,display_order")
+      .select("id,name,description,price,image_url,card_image_url,is_active,display_order,product_series")
       .order("display_order", { ascending: true });
 
     if (error || !Array.isArray(data)) {
@@ -427,6 +602,17 @@
       return [];
     }
     renderManagedProducts(data);
+
+    const activeForPreload = data.filter((p) => p && p.is_active === true && hasText(p.name || ""));
+    const preloadUrls = activeForPreload
+      .map((p) => hasText(p.card_image_url) ? normalizeProductMediaPath(p.card_image_url) : "")
+      .filter(Boolean);
+    const preloadSignature = JSON.stringify(preloadUrls);
+    if (window.__liorLastPreloadSignature !== preloadSignature) {
+      window.__liorLastPreloadSignature = preloadSignature;
+      preloadProductImagesInBackground(preloadUrls);
+    }
+
     return data;
   }
 
@@ -440,14 +626,15 @@
 
     if (!activeFeatures.length) return;
 
-    grid.innerHTML = activeFeatures.map((feature) => {
+    grid.innerHTML = activeFeatures.map((feature, index) => {
       const icon = hasText(feature.image_url)
         ? (() => {
             const fu = String(feature.image_url).trim();
             const src = isRemoteImageValue(fu) ? fu : normalizeProductMediaPath(fu);
+            if (!src) return featureIconFallback(feature, index);
             return `<img src="${escapeHtml(src)}" alt="${escapeHtml(feature.title || "")}" loading="lazy" decoding="async">`;
           })()
-        : FEATURE_ICON_FALLBACK;
+        : featureIconFallback(feature, index);
 
       return `
         <article class="detail-card reveal">
@@ -499,6 +686,7 @@
 
       const settings = normalizeSettings(await loadSettings());
       applyTextSettings(settings);
+      applyHandmadeContent(settings);
       applyContactSettings(settings);
       applyImageSettings(settings);
       await Promise.all([loadProducts(), loadFeatures()]);

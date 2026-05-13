@@ -1,6 +1,14 @@
 const WEBP_QUALITY = 0.8;
+const JPEG_QUALITY = 0.88;
 const PRODUCT_CARD_RESIZE_MAX = 768;
 const BUCKET = (window.LIOR_SUPABASE_CONFIG && window.LIOR_SUPABASE_CONFIG.STORAGE_BUCKET) || "site-images";
+const PRODUCT_SERIES_OPTIONS = [
+  { value: "series_1", label: "סדרה 1", tabLabel: "סדרה ראשונה" },
+  { value: "series_2", label: "סדרה 2", tabLabel: "סדרה שנייה" },
+  { value: "series_3", label: "סדרה 3", tabLabel: "סדרה שלישית" },
+  { value: "none", label: "ללא סדרה", tabLabel: "ללא סדרה" }
+];
+const PRODUCT_SERIES_VALUES = PRODUCT_SERIES_OPTIONS.map((option) => option.value);
 
 let adminProductsCache = [];
 
@@ -8,13 +16,52 @@ const ADMIN_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 const ADMIN_LAST_ACTIVITY_KEY = "liorAdminLastActivity";
 const ADMIN_IDLE_LOCK_MESSAGE = "האדמין ננעל לאחר 15 דקות ללא פעילות. יש להתחבר מחדש.";
 const ADMIN_ACTIVITY_MOUSEMOVE_THROTTLE_MS = 1000;
+const ADMIN_ACTIVITY_SCROLL_THROTTLE_MS = 2000;
 
 const ADMIN_ACTIVITY_EVENT_OPTS = { capture: true, passive: true };
+
+const DEFAULT_ADMIN_USERS = [
+  { username: "lior", email: "lior.patisserie@outlook.com" },
+  { username: "tomer", email: "tomer@lior-patisserie.com" }
+];
+
+function normalizeAdminUsername(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function normalizeAdminEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function configuredAdminUsers() {
+  const configured = window.LIOR_SUPABASE_CONFIG && Array.isArray(window.LIOR_SUPABASE_CONFIG.ADMIN_USERS)
+    ? window.LIOR_SUPABASE_CONFIG.ADMIN_USERS
+    : DEFAULT_ADMIN_USERS;
+
+  return configured
+    .map((user) => ({
+      username: normalizeAdminUsername(user && user.username),
+      email: normalizeAdminEmail(user && user.email)
+    }))
+    .filter((user) => user.username && user.email);
+}
+
+function adminEmailForUsername(username) {
+  const normalizedUsername = normalizeAdminUsername(username);
+  const user = configuredAdminUsers().find((candidate) => candidate.username === normalizedUsername);
+  return user ? user.email : "";
+}
+
+function isAllowedAdminEmail(email) {
+  const normalizedEmail = normalizeAdminEmail(email);
+  return Boolean(normalizedEmail && configuredAdminUsers().some((user) => user.email === normalizedEmail));
+}
 
 let adminIdleTimeoutId = null;
 let adminIdleListenersAttached = false;
 let adminIdleTracking = false;
 let adminIdleMouseThrottleAt = 0;
+let adminIdleScrollThrottleAt = 0;
 let adminIdleLocking = false;
 
 function onAdminWindowActivity(event) {
@@ -23,6 +70,11 @@ function onAdminWindowActivity(event) {
     const now = Date.now();
     if (now - adminIdleMouseThrottleAt < ADMIN_ACTIVITY_MOUSEMOVE_THROTTLE_MS) return;
     adminIdleMouseThrottleAt = now;
+  }
+  if (event && event.type === "scroll") {
+    const now = Date.now();
+    if (now - adminIdleScrollThrottleAt < ADMIN_ACTIVITY_SCROLL_THROTTLE_MS) return;
+    adminIdleScrollThrottleAt = now;
   }
   resetAdminIdleTimer();
 }
@@ -105,22 +157,14 @@ function client() {
   return supabaseClient;
 }
 
-/** Same legacy rule as site-content: *-card.webp → *.webp (any path segment). */
-function remapLegacyAdminImagePath(path) {
-  return String(path || "")
-    .trim()
-    .replace(/A(\d+)-card\.webp/gi, "A$1.webp");
-}
-
-/** Resolve admin/public display URL (https, /, prdimages/, assets/, bare filename → prdimages/). */
+/** Resolve admin/public display URL without falling back to deleted local product folders. */
 function adminMediaPreviewUrl(raw) {
-  const s = remapLegacyAdminImagePath(String(raw || "").trim());
+  const s = String(raw || "").trim();
   if (!s) return "";
   if (typeof window.normalizeImagePath === "function") return window.normalizeImagePath(s);
   if (/^https?:\/\//i.test(s) || s.startsWith("//") || s.startsWith("/")) return s;
-  if (/^prdimages\//i.test(s)) return s.replace(/^prdimages\//i, "prdimages/");
   if (/^(assets|images|attached_assets)\//i.test(s)) return s;
-  return `prdimages/${s}`;
+  return "";
 }
 
 /**
@@ -156,6 +200,35 @@ function getAdminPreviewShellRaw(shell) {
     return input ? input.value.trim() : "";
   }
   return "";
+}
+
+
+function productStorageSegmentForField(field) {
+  if (field === "image_url") return "products/full/";
+  if (field === "card_image_url") return "products/cards/";
+  return "";
+}
+
+function isAllowedProductStorageUrl(value, field) {
+  const raw = String(value || "").trim().replace(/\\/g, "/");
+  if (!raw) return true;
+  const segment = productStorageSegmentForField(field);
+  if (!segment) return true;
+  const lower = raw.toLowerCase();
+  const normalizedSegment = segment.toLowerCase();
+  if (lower.startsWith(normalizedSegment)) return true;
+  if (/^https?:\/\//i.test(raw) || raw.startsWith("//")) {
+    return lower.includes(`/storage/v1/object/public/${BUCKET.toLowerCase()}/${normalizedSegment}`);
+  }
+  return false;
+}
+
+function sanitizeProductImagePayload(payload) {
+  ["image_url", "card_image_url"].forEach((field) => {
+    const value = String(payload[field] || "").trim();
+    payload[field] = isAllowedProductStorageUrl(value, field) ? value : "";
+  });
+  return payload;
 }
 
 function syncImageToolState(tools) {
@@ -240,6 +313,27 @@ function showNotice(scope, message, ok = true) {
   });
 }
 
+const PRODUCT_DUPLICATE_NAME_MESSAGE = "כבר קיים מוצר בשם הזה";
+
+function isDuplicateProductNameError(error) {
+  if (!error) return false;
+  const code = String(error.code || "");
+  const message = String(error.message || "").toLowerCase();
+  const details = String(error.details || "").toLowerCase();
+  const hint = String(error.hint || "").toLowerCase();
+  const combined = `${message} ${details} ${hint}`;
+  return (
+    code === "23505" ||
+    (combined.includes("duplicate key") &&
+      (combined.includes("products_name_unique") || combined.includes("products_name_key") || combined.includes("name")))
+  );
+}
+
+function friendlyProductSaveError(error) {
+  if (isDuplicateProductNameError(error)) return new Error(PRODUCT_DUPLICATE_NAME_MESSAGE);
+  return error;
+}
+
 function showUploadMessage(message, ok = false) {
   const visibleNotice = Array.from(document.querySelectorAll(".notice")).find((el) => el.classList.contains("is-visible"));
   if (visibleNotice) {
@@ -264,9 +358,38 @@ function showLoginError(message) {
 function showAdminApp() {
   document.getElementById("loginCard").classList.add("hidden");
   document.getElementById("adminApp").classList.remove("hidden");
+  closeAdminSectionPanels();
+}
+
+
+function closeAdminSectionPanels() {
+  document.querySelectorAll(".admin-section-panel").forEach((panel) => {
+    panel.hidden = true;
+    panel.classList.remove("is-active");
+  });
+  document.querySelectorAll("[data-admin-section-card]").forEach((card) => {
+    card.setAttribute("aria-expanded", "false");
+  });
+}
+
+function openAdminSectionPanel(panelId) {
+  const panel = document.getElementById(panelId);
+  if (!panel) return;
+  closeProductDrawer();
+  closeAdminSectionPanels();
+  panel.hidden = false;
+  panel.classList.add("is-active");
+  document.querySelector(`[data-admin-section-card="${CSS.escape(panelId)}"]`)?.setAttribute("aria-expanded", "true");
+  panel.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+function resetAdminSectionMenu() {
+  closeAdminSectionPanels();
+  document.querySelector(".admin-domain-menu")?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 function showLoginScreen() {
+  closeAdminSectionPanels();
   document.getElementById("adminApp").classList.add("hidden");
   document.getElementById("loginCard").classList.remove("hidden");
   const logoutBtn = document.getElementById("logoutButton");
@@ -316,6 +439,23 @@ async function imageToWebPBlob(image, maxWidth) {
   return webpBlob;
 }
 
+async function imageToJpegBlob(image, maxWidth) {
+  const naturalW = image.naturalWidth || image.width;
+  const naturalH = image.naturalHeight || image.height;
+  if (!naturalW) return null;
+  const w = Math.min(naturalW, Number(maxWidth) || naturalW);
+  const h = Math.round(naturalH * (w / naturalW));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(image, 0, 0, w, h);
+  return canvasToBlob(canvas, "image/jpeg", JPEG_QUALITY);
+}
+
+
 async function convertImageToWebP(file, maxWidth) {
   const image = await readImage(file);
   const webpBlob = await imageToWebPBlob(image, maxWidth);
@@ -340,8 +480,8 @@ async function uploadBlobToBucket(path, blob, contentType) {
   return data.publicUrl;
 }
 
-/** Full-size product image plus a lighter card WebP when the card field is still empty. */
-async function uploadProductFullImageWithOptionalCard(file, folder, fullMaxWidth) {
+/** Full-size and card product JPGs saved in the Supabase product folders. */
+async function uploadProductImagesToSupabase(file, fullMaxWidth) {
   if (!file) return { fullUrl: "", cardUrl: "" };
   if (!/^image\/(png|jpe?g|webp)$/i.test(file.type || "")) {
     throw new Error("ניתן להעלות רק PNG, JPG, JPEG או WEBP");
@@ -349,36 +489,23 @@ async function uploadProductFullImageWithOptionalCard(file, folder, fullMaxWidth
 
   const image = await readImage(file);
   const maxFull = Number(fullMaxWidth) || 1280;
-  const fullBlob = await imageToWebPBlob(image, maxFull);
-
-  if (!fullBlob) {
-    URL.revokeObjectURL(image.src);
-    const converted = await convertImageToWebP(file, maxFull);
-    const finalName = converted.extension === "webp" ? cleanFileName(file.name) : `${cleanFileName(file.name).replace(/\.webp$/, "")}.${converted.extension}`;
-    const path = `${folder || "uploads"}/${finalName}`;
-    const { error } = await client().storage.from(BUCKET).upload(path, converted.blob, {
-      contentType: converted.contentType,
-      cacheControl: "31536000",
-      upsert: false
-    });
-    if (error) throw error;
-    const { data } = client().storage.from(BUCKET).getPublicUrl(path);
-    return { fullUrl: data.publicUrl, cardUrl: "" };
-  }
-
-  const cardBlob = await imageToWebPBlob(image, PRODUCT_CARD_RESIZE_MAX);
+  const fullBlob = await imageToJpegBlob(image, maxFull);
+  const cardBlob = await imageToJpegBlob(image, PRODUCT_CARD_RESIZE_MAX);
   URL.revokeObjectURL(image.src);
 
-  const base = cleanFileName(file.name).replace(/\.[^.]+$/i, "").replace(/\.webp$/i, "") || "product";
-  const stamp = Date.now();
-  const fullPath = `${folder || "products"}/${base}-${stamp}.webp`;
-  const cardPath = `${folder || "products"}/${base}-${stamp}-card.webp`;
+  if (!fullBlob || !cardBlob) throw new Error("לא ניתן לעבד את קובץ התמונה");
 
-  const fullUrl = await uploadBlobToBucket(fullPath, fullBlob, "image/webp");
-  let cardUrl = "";
-  if (cardBlob) {
-    cardUrl = await uploadBlobToBucket(cardPath, cardBlob, "image/webp");
-  }
+  const base = String(file.name || "product")
+    .toLowerCase()
+    .replace(/\.[^.]+$/i, "")
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "product";
+  const stamp = Date.now();
+  const fileName = `${base}-${stamp}.jpg`;
+
+  const fullUrl = await uploadBlobToBucket(`products/full/${fileName}`, fullBlob, "image/jpeg");
+  const cardUrl = await uploadBlobToBucket(`products/cards/${fileName}`, cardBlob, "image/jpeg");
   return { fullUrl, cardUrl };
 }
 
@@ -402,6 +529,23 @@ async function uploadImageAsWebP(file, folder, maxWidth) {
   return data.publicUrl;
 }
 
+function currentHandmadeMode(root = document) {
+  const selected = root.querySelector('[data-setting="handmade_content_mode"]:checked');
+  return selected && selected.value === "general" ? "general" : "personal";
+}
+
+function syncHandmadeAdminFields(root = document) {
+  const panel = root.querySelector ? root : document;
+  const mode = currentHandmadeMode(panel);
+  panel.querySelectorAll("[data-handmade-fields]").forEach((section) => {
+    section.hidden = section.dataset.handmadeFields !== mode;
+  });
+  panel.querySelectorAll(".admin-choice-option").forEach((option) => {
+    const radio = option.querySelector('[data-setting="handmade_content_mode"]');
+    option.classList.toggle("is-active", Boolean(radio && radio.checked));
+  });
+}
+
 async function loadSettings() {
   const { data, error } = await client().from("site_settings").select("key,value");
   if (error) throw error;
@@ -413,15 +557,20 @@ async function loadSettings() {
 
   document.querySelectorAll("[data-setting]").forEach((input) => {
     const primaryValue = settings[input.dataset.setting] || "";
+    if (input.type === "radio") {
+      input.checked = input.value === (primaryValue || "personal");
+      return;
+    }
     const mergedKey = input.dataset.mergedSetting;
     const mergedValue = mergedKey ? settings[mergedKey] || "" : "";
     input.value = [primaryValue, mergedValue].filter((value) => value.trim()).join("\n\n");
   });
+  syncHandmadeAdminFields();
   document.querySelectorAll(".admin-preview-shell[data-setting-preview]").forEach(syncAdminPreviewShell);
 }
 
 async function saveSettings(scope = "hero-settings", root = document) {
-  const inputs = Array.from(root.querySelectorAll("[data-setting]"));
+  const inputs = Array.from(root.querySelectorAll("[data-setting]")).filter((input) => input.type !== "radio" || input.checked);
   const now = new Date().toISOString();
   const rows = inputs.flatMap((input) => {
     const row = {
@@ -438,6 +587,62 @@ async function saveSettings(scope = "hero-settings", root = document) {
   showNotice(scope, "ההגדרות נשמרו בהצלחה");
 }
 
+
+function seriesRange(seriesIndex) {
+  const index = Number(seriesIndex) || 1;
+  const start = index === 1 ? 1 : index === 2 ? 10 : 19;
+  const end = index === 1 ? 9 : index === 2 ? 18 : 27;
+  return { start, end };
+}
+
+function legacyProductSeriesValue(product) {
+  const order = Number(product && product.display_order) || 0;
+  if (order >= 10 && order <= 18) return "series_2";
+  if (order >= 19) return "series_3";
+  if (order > 0) return "series_1";
+  return "none";
+}
+
+function normalizeProductSeriesValue(value, product) {
+  const raw = String(value || "").trim();
+  if (PRODUCT_SERIES_VALUES.includes(raw)) return raw;
+  return product ? legacyProductSeriesValue(product) : "none";
+}
+
+function getProductSeriesIndex(product) {
+  const seriesValue = normalizeProductSeriesValue(product && product.product_series, product);
+  if (seriesValue === "series_2") return 2;
+  if (seriesValue === "series_3") return 3;
+  if (seriesValue === "none") return 0;
+  return 1;
+}
+
+function productSeriesLabel(product) {
+  const value = normalizeProductSeriesValue(product && product.product_series, product);
+  return PRODUCT_SERIES_OPTIONS.find((option) => option.value === value)?.label || "ללא סדרה";
+}
+
+function productsForSeries(seriesIndex) {
+  const targetValue = seriesIndex === "none" || Number(seriesIndex) === 0 ? "none" : `series_${Number(seriesIndex) || 1}`;
+  return adminProductsCache
+    .filter((product) => normalizeProductSeriesValue(product && product.product_series, product) === targetValue)
+    .sort((a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0));
+}
+
+function nextDisplayOrderForSeries(seriesIndex) {
+  const { start, end } = seriesRange(seriesIndex);
+  const orders = productsForSeries(seriesIndex).map((product) => Number(product.display_order) || 0);
+  if (!orders.length) return start;
+  const nextOrder = Math.max(...orders) + 1;
+  return seriesIndex === 3 ? nextOrder : Math.min(nextOrder, end);
+}
+
+function productNoticeScopeForRoot(root) {
+  const seriesValue = root?.querySelector?.('[data-field="product_series"]')?.value || root?.dataset?.productSeries || "";
+  const seriesIndex = seriesValue === "none" ? 0 : (root?.dataset?.seriesIndex || getProductSeriesIndex({ product_series: seriesValue, display_order: root?.dataset?.displayOrder }));
+  return seriesIndex === 0 ? "series-none-settings" : `series-${seriesIndex}-settings`;
+}
+
 function productGridCardTemplate(product) {
   const id = product.id;
   const isActive = product.is_active !== false;
@@ -445,7 +650,8 @@ function productGridCardTemplate(product) {
   const name = escapeHtml(nameRaw);
   const priceRaw = product.price != null ? String(product.price).trim() : "";
   const priceHtml = priceRaw ? `<span class="product-grid-card-price">${escapeHtml(priceRaw)}</span>` : "";
-  const badge = isActive ? "" : `<span class="product-grid-card-badge">מוסתר</span>`;
+  const hiddenBadge = isActive ? "" : `<span class="product-grid-card-badge">מוסתר</span>`;
+  const seriesBadge = `<span class="product-grid-card-series">${escapeHtml(productSeriesLabel(product))}</span>`;
   return `<button type="button" class="product-grid-card${isActive ? "" : " product-grid-card--inactive"}" data-product-id="${escapeHtml(String(id))}" aria-label="עריכה: ${name}">
     <div class="product-grid-card-visual">
       <img class="product-grid-card-img" alt="" loading="lazy" decoding="async">
@@ -454,9 +660,57 @@ function productGridCardTemplate(product) {
     <div class="product-grid-card-meta">
       <span class="product-grid-card-name">${name}</span>
       ${priceHtml}
-      ${badge}
+      ${seriesBadge}
+      ${hiddenBadge}
     </div>
   </button>`;
+}
+
+/**
+ * Tries to load a product card image with cascading fallback:
+ *   card_image_url → image_url → show placeholder
+ */
+function loadProductCardImg(img, ph, altText, product) {
+  const urls = [product.card_image_url, product.image_url]
+    .map((u) => adminPreviewSrc(String(u || "").trim(), { whenEmpty: "" }))
+    .filter(Boolean);
+
+  function showPlaceholder() {
+    img.onload = null;
+    img.onerror = null;
+    img.removeAttribute("src");
+    img.classList.add("is-hidden");
+    ph.hidden = false;
+  }
+
+  function tryNext(remaining) {
+    if (!remaining.length) { showPlaceholder(); return; }
+    const [url, ...rest] = remaining;
+    if (img.getAttribute("src") === url && img.complete && img.naturalWidth > 0) {
+      ph.hidden = true;
+      img.classList.remove("is-hidden");
+      return;
+    }
+    img.onload = null;
+    img.onerror = null;
+    img.onload = function () {
+      if (img.naturalWidth > 0) {
+        ph.hidden = true;
+        img.classList.remove("is-hidden");
+      } else {
+        tryNext(rest);
+      }
+    };
+    img.onerror = function () { tryNext(rest); };
+    ph.hidden = true;
+    img.classList.remove("is-hidden");
+    img.alt = altText;
+    img.src = url;
+  }
+
+  if (!urls.length) { showPlaceholder(); return; }
+  img.alt = altText;
+  tryNext(urls);
 }
 
 function hydrateProductGridCards(container) {
@@ -467,33 +721,14 @@ function hydrateProductGridCards(container) {
     const ph = card.querySelector(".product-grid-card-noimg");
     if (!img || !ph) return;
     if (!product) {
+      img.onload = null;
+      img.onerror = null;
       img.removeAttribute("src");
       img.classList.add("is-hidden");
       ph.hidden = false;
       return;
     }
-    const raw = String(product.card_image_url || product.image_url || "").trim();
-    const url = adminPreviewSrc(raw, { whenEmpty: "" });
-    img.onload = null;
-    img.onerror = null;
-    if (!url) {
-      img.removeAttribute("src");
-      img.classList.add("is-hidden");
-      ph.hidden = false;
-      return;
-    }
-    ph.hidden = true;
-    img.classList.remove("is-hidden");
-    img.alt = String(product.name || "");
-    img.onload = function () {
-      if (img.naturalWidth > 0) ph.hidden = true;
-    };
-    img.onerror = function () {
-      img.removeAttribute("src");
-      img.classList.add("is-hidden");
-      ph.hidden = false;
-    };
-    img.src = url;
+    loadProductCardImg(img, ph, String(product.name || ""), product);
   });
 }
 
@@ -514,7 +749,7 @@ function refreshProductDrawerFormIfOpen() {
   }
 }
 
-function openProductDrawer(product) {
+function openProductDrawer(product, seriesIndex) {
   const drawer = document.getElementById("productDrawer");
   const backdrop = document.getElementById("productDrawerBackdrop");
   const title = document.getElementById("productDrawerTitle");
@@ -524,9 +759,6 @@ function openProductDrawer(product) {
   let p;
   let heading;
   if (!product) {
-    const nextOrder = adminProductsCache.length
-      ? Math.max(...adminProductsCache.map((x) => Number(x.display_order) || 0)) + 1
-      : 0;
     p = {
       id: crypto.randomUUID(),
       name: "",
@@ -534,12 +766,14 @@ function openProductDrawer(product) {
       price: "",
       image_url: "",
       card_image_url: "",
-      display_order: nextOrder,
-      is_active: true
+      product_series: "none",
+      display_order: 0,
+      is_active: true,
+      __seriesIndex: 0
     };
     heading = "מוצר חדש";
   } else {
-    p = { ...product };
+    p = { ...product, product_series: normalizeProductSeriesValue(product.product_series, product), __seriesIndex: getProductSeriesIndex(product) };
     heading = adminProductsCache.some((x) => String(x.id) === String(product.id)) ? "עריכת מוצר" : "מוצר חדש";
   }
 
@@ -581,10 +815,16 @@ function productDrawerFormTemplate(product = {}) {
   const id = product.id || crypto.randomUUID();
   const isActive = product.is_active !== false;
   const priceVal = product.price != null ? String(product.price) : "";
-  return `<form id="productDrawerForm" class="product-drawer-form" data-product-id="${escapeHtml(String(id))}" data-display-order="${Number(product.display_order) || 0}" data-is-active="${isActive}">
+  const seriesVal = normalizeProductSeriesValue(product.product_series, product);
+  const seriesOptionsHtml = PRODUCT_SERIES_OPTIONS.map((option) =>
+    `<option value="${option.value}" ${seriesVal === option.value ? "selected" : ""}>${option.label}</option>`
+  ).join("");
+  return `<form id="productDrawerForm" class="product-drawer-form" data-product-id="${escapeHtml(String(id))}" data-display-order="${Number(product.display_order) || 0}" data-product-series="${escapeHtml(seriesVal)}" data-series-index="${Number(product.__seriesIndex) || getProductSeriesIndex(product)}" data-is-active="${isActive}">
     <div class="product-drawer-fields">
       <label class="field-label">שם הטעם <input data-field="name" value="${escapeHtml(product.name || "")}"></label>
       <label class="field-label">מחיר (אופציונלי) <input data-field="price" type="text" value="${escapeHtml(priceVal)}" placeholder="למשל 28 או ₪28"></label>
+      <label class="field-label">שיוך לסדרה <select data-field="product_series">${seriesOptionsHtml}</select></label>
+      <label class="field-label">מוצג באתר <select data-field="is_active"><option value="true" ${isActive ? "selected" : ""}>כן</option><option value="false" ${!isActive ? "selected" : ""}>לא</option></select></label>
       <label class="field-label wide">תיאור <textarea data-field="description" rows="4">${escapeHtml(product.description || "")}</textarea></label>
       <div class="field-label wide product-image-manager">
         <span class="field-title">תמונת מוצר</span>
@@ -596,7 +836,7 @@ function productDrawerFormTemplate(product = {}) {
           <div class="admin-image-controls">
             <div class="admin-image-actions">
               <label class="admin-button secondary admin-file-button">העלאת תמונה
-                <input data-product-upload data-folder="products" data-max-width="1280" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+                <input data-product-upload data-max-width="1280" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
               </label>
               <button class="admin-button muted admin-remove-image" type="button" data-remove-product-image hidden>הסרת תמונה</button>
             </div>
@@ -613,24 +853,33 @@ function productDrawerFormTemplate(product = {}) {
   </form>`;
 }
 
-function buildAdminCategoryHtml(sorted) {
-  const CATEGORY_LABELS = ["סדרה ראשונה", "סדרה שניה", "סדרה שלישית"];
-  const groups = [
-    sorted.slice(0, 6),
-    sorted.slice(6, 12),
-    sorted.slice(12)
-  ];
-  return groups.map((products, i) => `
-    <div class="admin-category-group" data-category-index="${i + 1}">
+function buildAdminSeriesProductsHtml(products, seriesIndex) {
+  const isNone = seriesIndex === "none" || Number(seriesIndex) === 0;
+  const label = isNone ? "ללא סדרה" : (["", "סדרה ראשונה", "סדרה שנייה", "סדרה שלישית"][Number(seriesIndex)] || "סדרה");
+  const emptyText = isNone ? "אין מוצרים במאגר ללא סדרה." : "אין מוצרים בסדרה זו.";
+  return `
+    <div class="admin-category-group" data-category-index="${isNone ? "none" : Number(seriesIndex)}">
       <div class="admin-category-group-head">
-        <span class="admin-category-group-label">${CATEGORY_LABELS[i]}</span>
+        <span class="admin-category-group-label">${label}</span>
         <span class="admin-category-group-count">${products.length} מוצרים</span>
       </div>
       <div class="products-admin-grid admin-category-cards">
-        ${products.length ? products.map(productGridCardTemplate).join("") : '<p class="hint admin-empty-hint">אין מוצרים בסדרה זו.</p>'}
+        ${products.length ? products.map(productGridCardTemplate).join("") : `<p class="hint admin-empty-hint">${emptyText}</p>`}
       </div>
     </div>
-  `).join("");
+  `;
+}
+
+function renderProductsBySeries() {
+  [1, 2, 3, "none"].forEach((seriesIndex) => {
+    const containerId = seriesIndex === "none" ? "productsAdminNone" : `productsAdmin${seriesIndex}`;
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const products = productsForSeries(seriesIndex);
+    container.innerHTML = buildAdminSeriesProductsHtml(products, seriesIndex);
+    container.querySelectorAll(".admin-category-cards").forEach(hydrateProductGridCards);
+  });
+  refreshProductDrawerFormIfOpen();
 }
 
 async function loadProducts() {
@@ -641,19 +890,8 @@ async function loadProducts() {
   }
 
   const supabaseProducts = data || [];
-  const container = document.getElementById("productsAdmin");
   adminProductsCache = supabaseProducts;
-
-  if (!supabaseProducts.length) {
-    container.innerHTML =
-      '<p class="hint admin-empty-hint">אין מוצרים במסד הנתונים. אפשר להוסיף מוצרים כאן או להריץ את קובץ seed-content.sql בפרויקט Supabase לנתוני פתיחה בלבד.</p>';
-    refreshProductDrawerFormIfOpen();
-    return;
-  }
-
-  container.innerHTML = buildAdminCategoryHtml(supabaseProducts);
-  container.querySelectorAll(".admin-category-cards").forEach(hydrateProductGridCards);
-  refreshProductDrawerFormIfOpen();
+  renderProductsBySeries();
 }
 
 function updateProductInCache(payload) {
@@ -666,28 +904,123 @@ function updateProductInCache(payload) {
 }
 
 function rerenderProductGrid() {
-  const container = document.getElementById("productsAdmin");
-  if (!container) return;
-  if (!adminProductsCache.length) {
-    container.innerHTML =
-      '<p class="hint admin-empty-hint">אין מוצרים במסד הנתונים. אפשר להוסיף מוצרים כאן או להריץ את קובץ seed-content.sql בפרויקט Supabase לנתוני פתיחה בלבד.</p>';
-    return;
+  renderProductsBySeries();
+}
+
+/**
+ * Update a single product card in the admin grid without rebuilding the whole DOM.
+ * Returns true if the card was found and updated in place, false if a full rebuild is needed.
+ */
+function tryUpdateProductCardInPlace(productId) {
+  const product = adminProductsCache.find((p) => String(p.id) === String(productId));
+  if (!product) return false;
+
+  const card = document.querySelector(`.product-grid-card[data-product-id="${CSS.escape(String(productId))}"]`);
+  if (!card) return false;
+
+  const isActive = product.is_active !== false;
+  const nameRaw = String(product.name || "").trim() || "ללא שם";
+
+  // Active state + aria-label
+  card.classList.toggle("product-grid-card--inactive", !isActive);
+  card.setAttribute("aria-label", `עריכה: ${escapeHtml(nameRaw)}`);
+
+  // Name
+  const nameEl = card.querySelector(".product-grid-card-name");
+  if (nameEl) nameEl.textContent = nameRaw;
+
+  // Price
+  const priceRaw = product.price != null ? String(product.price).trim() : "";
+  let priceEl = card.querySelector(".product-grid-card-price");
+  if (priceRaw) {
+    if (!priceEl) {
+      priceEl = document.createElement("span");
+      priceEl.className = "product-grid-card-price";
+      const meta = card.querySelector(".product-grid-card-meta");
+      if (meta) meta.insertBefore(priceEl, nameEl ? nameEl.nextSibling : null);
+    }
+    priceEl.textContent = priceRaw;
+  } else if (priceEl) {
+    priceEl.remove();
   }
-  const sorted = [...adminProductsCache].sort(
-    (a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0)
+
+  // Active badge
+  let badgeEl = card.querySelector(".product-grid-card-badge");
+  if (!isActive) {
+    if (!badgeEl) {
+      badgeEl = document.createElement("span");
+      badgeEl.className = "product-grid-card-badge";
+      badgeEl.textContent = "מוסתר";
+      const meta = card.querySelector(".product-grid-card-meta");
+      if (meta) meta.appendChild(badgeEl);
+    }
+  } else if (badgeEl) {
+    badgeEl.remove();
+    badgeEl = null;
+  }
+
+  // Series badge
+  let seriesEl = card.querySelector(".product-grid-card-series");
+  if (!seriesEl) {
+    seriesEl = document.createElement("span");
+    seriesEl.className = "product-grid-card-series";
+    const meta = card.querySelector(".product-grid-card-meta");
+    if (meta) meta.insertBefore(seriesEl, badgeEl || null);
+  }
+  seriesEl.textContent = productSeriesLabel(product);
+
+  // Image — cascading fallback: card_image_url → image_url → placeholder
+  const img = card.querySelector(".product-grid-card-img");
+  const ph = card.querySelector(".product-grid-card-noimg");
+  if (img && ph) {
+    loadProductCardImg(img, ph, nameRaw, product);
+  }
+
+  return true;
+}
+
+async function ensureUniqueProductName(payload) {
+  const name = String(payload.name || "").trim();
+  if (!name) return;
+
+  const cachedDuplicate = adminProductsCache.some(
+    (product) => String(product.id) !== String(payload.id) && String(product.name || "").trim() === name
   );
-  container.innerHTML = buildAdminCategoryHtml(sorted);
-  container.querySelectorAll(".admin-category-cards").forEach(hydrateProductGridCards);
-  refreshProductDrawerFormIfOpen();
+  if (cachedDuplicate) throw new Error(PRODUCT_DUPLICATE_NAME_MESSAGE);
+
+  const { data, error } = await client()
+    .from("products")
+    .select("id")
+    .eq("name", name)
+    .neq("id", payload.id)
+    .limit(1);
+
+  if (error) throw friendlyProductSaveError(error);
+  if (Array.isArray(data) && data.length > 0) throw new Error(PRODUCT_DUPLICATE_NAME_MESSAGE);
 }
 
 async function saveProduct(root) {
+  const existingProduct = adminProductsCache.find((product) => String(product.id) === String(root.dataset.productId));
+  const previousSeries = existingProduct ? normalizeProductSeriesValue(existingProduct.product_series, existingProduct) : "none";
   const payload = rowPayload(root, "product");
+  payload.name = String(payload.name || "").trim();
+  payload.product_series = normalizeProductSeriesValue(payload.product_series);
+
+  if (payload.product_series === "none") {
+    payload.display_order = Number(payload.display_order) || 0;
+  } else if (!existingProduct || previousSeries !== payload.product_series || !(Number(payload.display_order) > 0)) {
+    payload.display_order = nextDisplayOrderForSeries(Number(payload.product_series.replace("series_", "")));
+  }
+
+  await ensureUniqueProductName(payload);
+
   const { error } = await client().from("products").upsert(payload, { onConflict: "id" });
-  if (error) throw error;
+  if (error) throw friendlyProductSaveError(error);
   updateProductInCache(payload);
-  rerenderProductGrid();
-  showNotice("products", "המוצר נשמר בהצלחה");
+  if (previousSeries !== payload.product_series || !tryUpdateProductCardInPlace(payload.id)) {
+    rerenderProductGrid();
+  }
+  showNotice(productNoticeScopeForRoot(root), "המוצר נשמר בהצלחה");
 }
 
 async function toggleProductActive(root) {
@@ -709,81 +1042,12 @@ async function toggleProductActive(root) {
   btn.className = `admin-button ${newActive ? "muted" : "secondary"}`;
   if (select) select.value = String(newActive);
   updateProductInCache({ id, is_active: newActive, updated_at: now });
-  rerenderProductGrid();
-  showNotice("products", newActive ? "המוצר מוצג באתר" : "המוצר הוסתר מהאתר");
+  if (!tryUpdateProductCardInPlace(id)) {
+    rerenderProductGrid();
+  }
+  showNotice(productNoticeScopeForRoot(root), newActive ? "המוצר מוצג באתר" : "המוצר הוסתר מהאתר");
 }
 
-function featureTemplate(feature = {}) {
-  const id = feature.id || crypto.randomUUID();
-  const isActive = feature.is_active !== false;
-  const hasImg = Boolean(String(feature.image_url || "").trim());
-  return `<article class="feature-row${isActive ? "" : " product-inactive"}" data-feature-id="${id}" data-display-order="${Number(feature.display_order) || 0}">
-    <div class="grid">
-      <label class="field-label">כותרת <input data-field="title" value="${escapeHtml(feature.title || "")}"></label>
-      <label class="field-label">מוצג באתר <select data-field="is_active"><option value="true" ${isActive ? "selected" : ""}>כן</option><option value="false" ${!isActive ? "selected" : ""}>לא</option></select></label>
-      <label class="field-label">טקסט <textarea data-field="text">${escapeHtml(feature.text || "")}</textarea></label>
-      <label class="field-label wide">תמונה (אופציונלי)
-        <div class="image-tools">
-          <div class="admin-preview-shell${hasImg ? " has-image" : ""}" data-preview-field="image_url">
-            <img class="preview" alt="">
-            <span class="admin-preview-placeholder"${hasImg ? " hidden" : ""}>אין תמונה זמינה</span>
-          </div>
-          <div>
-            <input data-field="image_url" value="${escapeHtml(feature.image_url || "")}" placeholder="כתובת תמונה">
-            <input data-feature-upload data-folder="icons" data-max-width="500" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
-          </div>
-        </div>
-      </label>
-    </div>
-    <div class="product-actions">
-      <button class="admin-button" type="button" data-save-feature>שמירה</button>
-    </div>
-  </article>`;
-}
-
-async function loadFeatures() {
-  const { data, error } = await client().from("site_features").select("*").order("display_order", { ascending: true });
-  if (error) throw error;
-  const featEl = document.getElementById("featuresAdmin");
-  featEl.innerHTML = (data || []).map(featureTemplate).join("");
-  initAdminPreviewShells(featEl);
-}
-
-async function saveFeature(row) {
-  const payload = rowPayload(row, "feature");
-  const { error } = await client().from("site_features").upsert(payload, { onConflict: "id" });
-  if (error) throw error;
-  row.classList.toggle("product-inactive", !payload.is_active);
-  syncFeatureToggleUi(row, payload.is_active);
-  showNotice("features", "כרטיס המידע נשמר בהצלחה");
-}
-
-async function toggleFeatureActive(row) {
-  const id = row.dataset.featureId;
-  const btn = row.querySelector("[data-toggle-feature]");
-  const select = row.querySelector('[data-field="is_active"]');
-  const currentActive = btn.dataset.active === "true";
-  const newActive = !currentActive;
-
-  const { error } = await client()
-    .from("site_features")
-    .update({ is_active: newActive, updated_at: new Date().toISOString() })
-    .eq("id", id);
-  if (error) throw error;
-
-  syncFeatureToggleUi(row, newActive);
-  if (select) select.value = String(newActive);
-  row.classList.toggle("product-inactive", !newActive);
-  showNotice("features", newActive ? "כרטיס המידע מוצג באתר" : "כרטיס המידע הוסתר מהאתר");
-}
-
-function syncFeatureToggleUi(row, isActive) {
-  const btn = row.querySelector("[data-toggle-feature]");
-  if (!btn) return;
-  btn.dataset.active = String(isActive);
-  btn.textContent = isActive ? "מוסתר באתר" : "הצג באתר";
-  btn.className = `admin-button ${isActive ? "muted" : "secondary"}`;
-}
 
 function rowPayload(row, type) {
   const payload = {
@@ -805,6 +1069,8 @@ function rowPayload(row, type) {
     payload.description ||= "";
     payload.image_url ||= "";
     payload.card_image_url ||= "";
+    payload.product_series = normalizeProductSeriesValue(payload.product_series);
+    sanitizeProductImagePayload(payload);
     if (payload.price === undefined || payload.price === null) payload.price = "";
     else payload.price = String(payload.price).trim();
   }
@@ -817,12 +1083,12 @@ function escapeHtml(value) {
 
 async function initAdmin() {
   await loadSettings();
-  await Promise.all([loadProducts(), loadFeatures()]);
+  await loadProducts();
 }
 
 function setupEvents() {
   document.getElementById("loginButton").addEventListener("click", async () => {
-    const username = (document.getElementById("adminUsername").value || "").trim().toLowerCase();
+    const username = normalizeAdminUsername(document.getElementById("adminUsername").value);
     const password = document.getElementById("adminPassword").value || "";
 
     if (!username || !password) {
@@ -830,8 +1096,7 @@ function setupEvents() {
       return;
     }
 
-    const ADMIN_USERS = { lior: "lior.patisserie@outlook.com" };
-    const email = ADMIN_USERS[username];
+    const email = adminEmailForUsername(username);
     if (!email) {
       showLoginError("שם המשתמש או הסיסמה שגויים");
       return;
@@ -842,8 +1107,9 @@ function setupEvents() {
     btn.textContent = "מתחבר...";
 
     try {
-      const { error } = await client().auth.signInWithPassword({ email, password });
+      const { data, error } = await client().auth.signInWithPassword({ email, password });
       if (error) throw error;
+      if (!isAllowedAdminEmail(data && data.user && data.user.email)) throw new Error("Unauthorized admin user");
       sessionStorage.setItem(ADMIN_LAST_ACTIVITY_KEY, String(Date.now()));
       document.getElementById("logoutButton").classList.remove("hidden");
       showAdminApp();
@@ -899,30 +1165,48 @@ function setupEvents() {
   if (productDrawerClose) productDrawerClose.addEventListener("click", closeProductDrawer);
 
   document.addEventListener("click", async (event) => {
+    const sectionCard = event.target.closest("[data-admin-section-card]");
+    if (sectionCard) {
+      openAdminSectionPanel(sectionCard.dataset.adminSectionCard);
+      return;
+    }
+    if (event.target.matches("[data-close-admin-section]")) {
+      resetAdminSectionMenu();
+      return;
+    }
     if (event.target.matches("[data-save-settings]")) {
       const scope = event.target.dataset.saveSettings || "home-settings";
-      const settingsRoot = event.target.closest(".editor-card") || document;
+      const settingsRoot = event.target.closest(".series-tab-panel") || event.target.closest(".editor-card") || document;
       try { await saveSettings(scope, settingsRoot); } catch (error) { showNotice(scope, error.message, false); }
     }
+    const seriesTabBtn = event.target.closest(".series-tab-btn");
+    if (seriesTabBtn) {
+      const target = seriesTabBtn.dataset.seriesTabTarget;
+      const panel = seriesTabBtn.closest("#productsPanel");
+      if (!panel || !target) return;
+      panel.querySelectorAll(".series-tab-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn === seriesTabBtn);
+        btn.setAttribute("aria-selected", btn === seriesTabBtn ? "true" : "false");
+      });
+      panel.querySelectorAll(".series-tab-panel").forEach((pane) => {
+        pane.hidden = pane.dataset.seriesTab !== target;
+      });
+      return;
+    }
+    if (event.target.matches("[data-add-product-series]")) {
+      openProductDrawer(null, Number(event.target.dataset.addProductSeries) || 1);
+      return;
+    }
     if (event.target.id === "addProduct") {
-      openProductDrawer(null);
+      openProductDrawer(null, 1);
       return;
     }
     const gridCard = event.target.closest(".product-grid-card");
     if (gridCard) {
       const id = gridCard.dataset.productId;
       const product = adminProductsCache.find((p) => String(p.id) === String(id));
-      if (product) openProductDrawer(product);
+      if (product) openProductDrawer(product, getProductSeriesIndex(product));
       return;
-    }
-    if (event.target.id === "addFeature") {
-      const wrap = document.getElementById("featuresAdmin");
-      const orders = Array.from(wrap.querySelectorAll(".feature-row"))
-        .map((row) => Number(row.dataset.displayOrder) || 0);
-      const nextOrder = orders.length ? Math.max(...orders) + 1 : 0;
-      wrap.insertAdjacentHTML("beforeend", featureTemplate({ display_order: nextOrder, is_active: true }));
-      const row = wrap.querySelector(".feature-row:last-of-type");
-      if (row) initAdminPreviewShells(row);
     }
     if (event.target.matches("[data-save-product-drawer]")) {
       const form = document.getElementById("productDrawerForm");
@@ -930,7 +1214,7 @@ function setupEvents() {
         try {
           await saveProduct(form);
         } catch (error) {
-          showNotice("products", error.message, false);
+          showNotice(productNoticeScopeForRoot(form), friendlyProductSaveError(error).message, false);
         }
       }
     }
@@ -940,7 +1224,7 @@ function setupEvents() {
         try {
           await toggleProductActive(form);
         } catch (error) {
-          showNotice("products", error.message, false);
+          showNotice(productNoticeScopeForRoot(form), error.message, false);
         }
       }
     }
@@ -953,18 +1237,12 @@ function setupEvents() {
       if (shell) syncAdminPreviewShell(shell);
       showImageToolStatus(tools, "התמונה הוסרה. לחצו שמירה לעדכון באתר.", true);
     }
-    if (event.target.matches("[data-save-feature]")) {
-      try { await saveFeature(event.target.closest(".feature-row")); } catch (error) { showNotice("features", error.message, false); }
-    }
-    if (event.target.matches("[data-toggle-feature]")) {
-      try { await toggleFeatureActive(event.target.closest(".feature-row")); } catch (error) { showNotice("features", error.message, false); }
-    }
   });
 
   document.addEventListener("input", (event) => {
     const input = event.target;
     if (input.matches("[data-field]") && ["image_url", "card_image_url"].includes(input.dataset.field)) {
-      const row = input.closest(".product-row, .feature-row, .product-drawer-form");
+      const row = input.closest(".product-row, .product-drawer-form");
       if (row) initAdminPreviewShells(row);
       return;
     }
@@ -975,8 +1253,12 @@ function setupEvents() {
   });
 
   document.addEventListener("change", async (event) => {
+    if (event.target.matches('[data-setting="handmade_content_mode"]')) {
+      syncHandmadeAdminFields(event.target.closest(".editor-card") || document);
+      return;
+    }
     const fileInput = event.target;
-    if (!fileInput.matches("[data-upload], [data-product-upload], [data-product-card-upload], [data-feature-upload]")) return;
+    if (!fileInput.matches("[data-upload], [data-product-upload], [data-feature-upload]")) return;
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
 
@@ -1003,7 +1285,7 @@ function setupEvents() {
       let url = "";
       let cardUrlExtra = "";
       if (fileInput.matches("[data-product-upload]")) {
-        const pair = await uploadProductFullImageWithOptionalCard(file, fileInput.dataset.folder, fileInput.dataset.maxWidth);
+        const pair = await uploadProductImagesToSupabase(file, fileInput.dataset.maxWidth);
         url = pair.fullUrl || "";
         cardUrlExtra = pair.cardUrl || "";
       } else {
@@ -1013,24 +1295,18 @@ function setupEvents() {
       let targetInput = null;
       if (fileInput.dataset.upload) {
         targetInput = document.querySelector(`[data-setting="${fileInput.dataset.upload}"]`);
-      } else if (fileInput.matches("[data-product-card-upload]")) {
-        targetInput = fileInput.closest(".image-tools")?.querySelector('[data-field="card_image_url"]');
       } else if (fileInput.matches("[data-product-upload]")) {
-        targetInput = fileInput.closest(".image-tools")?.querySelector('[data-field="image_url"]');
+        const form = fileInput.closest("#productDrawerForm");
+        const fullField = form?.querySelector('[data-field="image_url"]');
+        const cardField = form?.querySelector('[data-field="card_image_url"]');
+        if (fullField) fullField.value = String(url || "").trim();
+        if (cardField) cardField.value = String(cardUrlExtra || "").trim();
+        const cardShell = form?.querySelector('.admin-preview-shell[data-preview-field="card_image_url"]');
+        if (cardShell) syncAdminPreviewShell(cardShell);
       } else {
         targetInput = fileInput.parentElement.querySelector('[data-field="image_url"]');
       }
       if (targetInput) targetInput.value = String(url || "").trim();
-
-      if (fileInput.matches("[data-product-upload]") && cardUrlExtra) {
-        const form = fileInput.closest("#productDrawerForm");
-        const cardField = form?.querySelector('[data-field="card_image_url"]');
-        const cardShell = form?.querySelector('.admin-preview-shell[data-preview-field="card_image_url"]');
-        if (cardField) {
-          cardField.value = String(cardUrlExtra).trim();
-          if (cardShell) syncAdminPreviewShell(cardShell);
-        }
-      }
 
       if (shellFromRow) {
         syncAdminPreviewShell(shellFromRow);
@@ -1061,6 +1337,18 @@ async function checkExistingSession() {
     const session = data && data.session;
     if (!session) {
       showLoginScreen();
+      return;
+    }
+
+    if (!isAllowedAdminEmail(session.user && session.user.email)) {
+      try {
+        await client().auth.signOut();
+      } catch {
+      }
+      sessionStorage.removeItem(ADMIN_LAST_ACTIVITY_KEY);
+      clearAdminPasswordField();
+      showLoginScreen();
+      showLoginError("שם המשתמש או הסיסמה שגויים");
       return;
     }
 
