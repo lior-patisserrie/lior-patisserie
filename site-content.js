@@ -7,8 +7,7 @@
 
   /** Defaults when DB value is missing or a mistaken setting key (e.g. hero_image). */
   const CMS_IMAGE_FALLBACKS = {
-    hero_image:
-      "https://osehkbkeydhpesjlisuk.supabase.co/storage/v1/object/public/site-images/hero/A7405559-hero.png",
+    hero_image: window.LIOR_HERO_PLACEHOLDER || window.LIOR_IMAGE_PLACEHOLDER || "",
     hero_logo_image: "assets/logo.png"
   };
   const PRODUCTS_PER_CATEGORY = 9;
@@ -125,6 +124,7 @@
   function normalizeProductMediaPath(value) {
     if (!hasText(value)) return "";
     const trimmed = String(value).trim();
+    if (/^data:image\//i.test(trimmed)) return trimmed;
     if (typeof window.normalizeImagePath === "function") {
       return window.normalizeImagePath(trimmed);
     }
@@ -445,11 +445,8 @@
   function buildProductCardHtml(product, globalIndex) {
     const fullImageValue = productImageValue(product);
     const cardImageValue = productCardImageValue(product);
-    const srcAttr = hasText(cardImageValue) ? `src="${escapeHtml(cardImageValue)}" data-product-image="${escapeHtml(cardImageValue)}"` : "";
+    const dataCardAttr = hasText(cardImageValue) ? `data-product-image="${escapeHtml(cardImageValue)}"` : "";
     const fullAttr = hasText(fullImageValue) ? `data-full-image="${escapeHtml(fullImageValue)}"` : "";
-    const eagerFirst = hasText(product.card_image_url) && isRemoteImageValue(cardImageValue) && globalIndex < 4;
-    const loadingAttr = eagerFirst ? "eager" : "lazy";
-    const fetchPri = eagerFirst ? "high" : "low";
 
     const priceLabel = hasDisplayablePrice(product) ? formatProductPriceLabel(product) : "";
     const priceBlock = priceLabel
@@ -459,7 +456,7 @@
     return `
       <article class="product-card reveal is-visible" data-reveal-ready="true">
         <div class="product-image">
-          <img ${srcAttr} ${fullAttr} alt="${escapeHtml(product.name || "")}" width="800" height="688" loading="${loadingAttr}" fetchpriority="${fetchPri}" decoding="async">
+          <img ${dataCardAttr} ${fullAttr} alt="${escapeHtml(product.name || "")}" width="800" height="688" loading="lazy" fetchpriority="low" decoding="async">
         </div>
         <div class="product-body">
           <h3>${escapeHtml(product.name || "")}</h3>
@@ -562,44 +559,6 @@
     hydrateGridImages(grid);
   }
 
-  function preloadImageUrl(url) {
-    if (!url) return Promise.resolve();
-    window.__liorPreloadedImages = window.__liorPreloadedImages || new Set();
-    if (window.__liorPreloadedImages.has(url)) return Promise.resolve();
-    window.__liorPreloadedImages.add(url);
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => resolve();
-      img.onerror = () => resolve();
-      img.src = url;
-    });
-  }
-
-  function preloadProductImagesInBackground(urls) {
-    const unique = Array.from(new Set(urls.filter(Boolean)));
-    if (!unique.length) return;
-    let index = 0;
-    const batchSize = 2;
-    function runBatch() {
-      const batch = unique.slice(index, index + batchSize);
-      index += batchSize;
-      batch.forEach(preloadImageUrl);
-      if (index < unique.length) {
-        if ("requestIdleCallback" in window) {
-          requestIdleCallback(runBatch, { timeout: 1500 });
-        } else {
-          setTimeout(runBatch, 350);
-        }
-      }
-    }
-    if ("requestIdleCallback" in window) {
-      requestIdleCallback(runBatch, { timeout: 1800 });
-    } else {
-      setTimeout(runBatch, 700);
-    }
-  }
-
   function productSeriesValue(product) {
     const raw = String(product && product.product_series || "").trim();
     if (["series_1", "series_2", "series_3", "none"].includes(raw)) return raw;
@@ -662,16 +621,6 @@
     }
     renderManagedProducts(data);
 
-    const activeForPreload = data.filter((p) => p && p.is_active === true && hasText(p.name || ""));
-    const preloadUrls = activeForPreload
-      .map((p) => hasText(p.card_image_url) ? normalizeProductMediaPath(p.card_image_url) : "")
-      .filter(Boolean);
-    const preloadSignature = JSON.stringify(preloadUrls);
-    if (window.__liorLastPreloadSignature !== preloadSignature) {
-      window.__liorLastPreloadSignature = preloadSignature;
-      preloadProductImagesInBackground(preloadUrls);
-    }
-
     return data;
   }
 
@@ -691,7 +640,7 @@
             const fu = String(feature.image_url).trim();
             const src = isRemoteImageValue(fu) ? fu : normalizeProductMediaPath(fu);
             if (!src) return featureIconFallback(feature, index);
-            return `<img src="${escapeHtml(src)}" alt="${escapeHtml(feature.title || "")}" loading="lazy" decoding="async">`;
+            return `<img src="${escapeHtml(src)}" alt="${escapeHtml(feature.title || "")}" loading="lazy" decoding="async" onerror="this.closest('.icon-circle').innerHTML=''">`;
           })()
         : featureIconFallback(feature, index);
 

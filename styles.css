@@ -7527,10 +7527,12 @@ svg {
   inset: 0;
   z-index: 0;
   border-radius: inherit;
-  background-image: url("https://osehkbkeydhpesjlisuk.supabase.co/storage/v1/object/public/site-images/backgrounds/lior-signature-wallpaper.png");
+  background-image:
+    radial-gradient(circle at 22px 22px, rgba(200, 169, 106, 0.16) 0 1px, transparent 2px),
+    radial-gradient(circle at 68px 58px, rgba(61, 22, 80, 0.08) 0 1px, transparent 2px);
   background-repeat: repeat;
   background-position: center;
-  background-size: 430px 430px;
+  background-size: 96px 96px;
   opacity: 0.055;
   mix-blend-mode: multiply;
 }

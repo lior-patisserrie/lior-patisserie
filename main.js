@@ -1222,9 +1222,18 @@ ${productLine}
         if (!video || !playButton) return;
 
         video.removeAttribute("controls");
+        video.preload = "none";
+        if (!video.getAttribute("poster") && window.LIOR_VIDEO_POSTER_PLACEHOLDER) {
+          video.setAttribute("poster", window.LIOR_VIDEO_POSTER_PLACEHOLDER);
+        }
 
         playButton.addEventListener("click", async () => {
           try {
+            const videoSrc = String(video.dataset.videoSrc || "").trim();
+            if (videoSrc && !video.getAttribute("src")) {
+              video.src = videoSrc;
+              video.load();
+            }
             video.setAttribute("controls", "controls");
             wrapper.classList.add("is-playing");
             playButton.hidden = true;

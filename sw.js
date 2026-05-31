@@ -1,6 +1,5 @@
-const PWA_VERSION = "31";
+const PWA_VERSION = "32";
 const CACHE_NAME = `lior-patisserie-v${PWA_VERSION}`;
-const IMAGE_CACHE_NAME = `lior-patisserie-images-v${PWA_VERSION}`;
 
 /* ─── קבצי ליבה של האתר הציבורי ─────────────────────────────────────────── */
 const CORE_ASSETS = [
@@ -88,7 +87,7 @@ self.addEventListener("install", (event) => {
 
 /* ─── Activate: מחק cache ישן + claim ──────────────────────────────────── */
 self.addEventListener("activate", (event) => {
-  const CURRENT = new Set([CACHE_NAME, IMAGE_CACHE_NAME]);
+  const CURRENT = new Set([CACHE_NAME]);
 
   event.waitUntil(
     caches.keys()
@@ -120,25 +119,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* 2. תמונות Supabase — stale-while-revalidate
-        וידאו אינו נכלל (path שונה) ואינו מנוהל כאן */
+  /* 2. Supabase media is not SW-cached.
+        The browser may use normal HTTP cache, but the SW should not keep
+        large or broken storage responses such as product images or /hero_image. */
   if (isSupabaseImage(url)) {
-    event.respondWith(
-      caches.open(IMAGE_CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
-
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              cache.put(request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => cached);
-
-        return cached || networkFetch;
-      })
-    );
     return;
   }
 

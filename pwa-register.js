@@ -1,5 +1,5 @@
 (function registerPWA() {
-  const PWA_VERSION = "31";
+  const PWA_VERSION = "32";
   const SERVICE_WORKER_URL = `./sw.js?v=${PWA_VERSION}`;
 
   if (!("serviceWorker" in navigator)) return;
