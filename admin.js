@@ -569,13 +569,28 @@ async function loadSettings() {
   document.querySelectorAll(".admin-preview-shell[data-setting-preview]").forEach(syncAdminPreviewShell);
 }
 
+const CMS_IMAGE_SETTING_KEYS = new Set(["hero_image", "hero_logo_image", "handmade_image"]);
+
 async function saveSettings(scope = "hero-settings", root = document) {
   const inputs = Array.from(root.querySelectorAll("[data-setting]")).filter((input) => input.type !== "radio" || input.checked);
   const now = new Date().toISOString();
   const rows = inputs.flatMap((input) => {
+    let value = input.value.trim();
+    if (CMS_IMAGE_SETTING_KEYS.has(input.dataset.setting) && value) {
+      const resolved = adminMediaPreviewUrl(value);
+      if (!resolved) {
+        showNotice(
+          scope,
+          "כתובת תמונה לא תקינה — יש להזין קישור מלא ל-Supabase Storage או להעלות תמונה מהמחשב.",
+          false
+        );
+        return [];
+      }
+      value = resolved;
+    }
     const row = {
       key: input.dataset.setting,
-      value: input.value.trim(),
+      value,
       updated_at: now
     };
     if (!input.dataset.mergedSetting) return [row];

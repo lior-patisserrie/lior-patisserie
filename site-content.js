@@ -4,6 +4,13 @@
     "hero_logo_image",
     "handmade_image"
   ];
+
+  /** Defaults when DB value is missing or a mistaken setting key (e.g. hero_image). */
+  const CMS_IMAGE_FALLBACKS = {
+    hero_image:
+      "https://osehkbkeydhpesjlisuk.supabase.co/storage/v1/object/public/site-images/hero/A7405559-hero.png",
+    hero_logo_image: "assets/logo.png"
+  };
   const PRODUCTS_PER_CATEGORY = 9;
 
   const TEXT_SETTINGS = [
@@ -123,42 +130,90 @@
     }
     const p = trimmed.replace(/\\/g, "/").replace(/^\.\/+/, "");
     if (!p) return "";
+    if (/^\/[a-z][a-z0-9_]*$/i.test(p)) return "";
     if (/^https?:\/\//i.test(p) || p.startsWith("//") || p.startsWith("/")) return p;
     if (/^(assets|images|attached_assets)\//i.test(p)) return p;
+    if (/^[a-z][a-z0-9_]*$/i.test(p) && !/\.(png|jpe?g|webp|gif|svg|avif|ico)$/i.test(p)) return "";
     return "";
   }
 
-  function setRemoteImageWithFallback(img, imageUrl) {
-    if (!img || !hasText(imageUrl)) return;
+  function resolveCmsImageUrl(settingKey, rawValue) {
+    const normalized = normalizeProductMediaPath(rawValue);
+    if (hasText(normalized)) return normalized;
+    return CMS_IMAGE_FALLBACKS[settingKey] || "";
+  }
 
-    const fallbackSrc = img.getAttribute("src") || "";
+  function setRemoteImageWithFallback(img, imageUrl, extraFallbacks) {
+    if (!img) return;
+
     const placeholder = window.LIOR_IMAGE_PLACEHOLDER || "";
+    const candidates = [];
+    const seen = new Set();
 
-    const nextSrc = normalizeProductMediaPath(imageUrl);
-    if (!nextSrc) {
+    function pushCandidate(url) {
+      const next = normalizeProductMediaPath(url);
+      if (!hasText(next) || seen.has(next)) return;
+      seen.add(next);
+      candidates.push(next);
+    }
+
+    pushCandidate(imageUrl);
+    (extraFallbacks || []).forEach(pushCandidate);
+
+    const cmsKey = img.getAttribute("data-cms-image");
+    if (cmsKey && CMS_IMAGE_FALLBACKS[cmsKey]) pushCandidate(CMS_IMAGE_FALLBACKS[cmsKey]);
+
+    const initialSrc = (img.getAttribute("src") || "").trim();
+    if (initialSrc && !initialSrc.startsWith("data:")) pushCandidate(initialSrc);
+
+    if (!candidates.length) {
       if (placeholder) {
         img.src = placeholder;
         img.classList.add("is-loaded");
       }
       return;
     }
-    img.onload = function () {
-      img.classList.add("is-loaded");
-    };
 
-    if (img.getAttribute("src") === nextSrc) {
-      if (img.complete && img.naturalWidth) img.classList.add("is-loaded");
-      return;
-    }
-    img.onerror = function () {
-      img.onerror = null;
-      if (placeholder) {
-        img.src = placeholder;
-        img.classList.add("is-loaded");
+    let candidateIndex = 0;
+
+    function applyCandidate() {
+      const nextSrc = candidates[candidateIndex];
+      if (!nextSrc) {
+        if (placeholder) {
+          img.src = placeholder;
+          img.classList.add("is-loaded");
+        }
+        return;
       }
-    };
-    img.classList.remove("is-loaded");
-    img.src = nextSrc;
+
+      img.onload = function () {
+        img.classList.add("is-loaded");
+      };
+
+      if (img.getAttribute("src") === nextSrc) {
+        if (img.complete && img.naturalWidth) img.classList.add("is-loaded");
+        return;
+      }
+
+      img.onerror = function () {
+        candidateIndex += 1;
+        if (candidateIndex < candidates.length) {
+          img.classList.remove("is-loaded");
+          applyCandidate();
+          return;
+        }
+        img.onerror = null;
+        if (placeholder) {
+          img.src = placeholder;
+          img.classList.add("is-loaded");
+        }
+      };
+
+      img.classList.remove("is-loaded");
+      img.src = nextSrc;
+    }
+
+    applyCandidate();
   }
 
   function applyTextSettings(settings) {
@@ -297,9 +352,10 @@
 
   function applyImageSettings(settings) {
     IMAGE_SETTINGS.forEach((key) => {
-      if (!hasText(settings[key])) return;
+      const resolvedUrl = resolveCmsImageUrl(key, settings[key]);
+      if (!hasText(resolvedUrl)) return;
       document.querySelectorAll(`[data-cms-image="${key}"]`).forEach((img) => {
-        setRemoteImageWithFallback(img, settings[key]);
+        setRemoteImageWithFallback(img, resolvedUrl);
       });
     });
   }
@@ -323,13 +379,16 @@
   }
 
   function productImageValue(product) {
-    if (hasText(product.image_url)) return normalizeProductMediaPath(product.image_url);
+    const normalized = hasText(product.image_url) ? normalizeProductMediaPath(product.image_url) : "";
+    if (hasText(normalized)) return normalized;
     return window.LIOR_IMAGE_PLACEHOLDER || "";
   }
 
   function productCardImageValue(product) {
-    if (hasText(product.card_image_url)) return normalizeProductMediaPath(product.card_image_url);
-    if (hasText(product.image_url)) return normalizeProductMediaPath(product.image_url);
+    const card = hasText(product.card_image_url) ? normalizeProductMediaPath(product.card_image_url) : "";
+    if (hasText(card)) return card;
+    const full = hasText(product.image_url) ? normalizeProductMediaPath(product.image_url) : "";
+    if (hasText(full)) return full;
     return window.LIOR_IMAGE_PLACEHOLDER || "";
   }
 

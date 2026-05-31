@@ -25,6 +25,14 @@ window.normalizeImagePath = function normalizeImagePath(value) {
     .replace(/^images\/images\//i, "images/")
     .replace(/^attached_assets\/attached_assets\//i, "attached_assets/");
 
+  // site_settings keys saved by mistake as URLs (/hero_image, hero_image, …)
+  if (/^\/[a-z][a-z0-9_]*$/i.test(path)) return "";
+  const bareKeyLike =
+    /^[a-z][a-z0-9_]*$/i.test(path) &&
+    !/\.(png|jpe?g|webp|gif|svg|avif|ico)$/i.test(path) &&
+    !/^(products|icons|uploads|hero|site|assets|images|attached_assets)\//i.test(path);
+  if (bareKeyLike) return "";
+
   if (/^https?:\/\//i.test(path) || path.startsWith("//") || path.startsWith("/")) return path;
   if (/^(assets|images|attached_assets)\//i.test(path)) return path;
 

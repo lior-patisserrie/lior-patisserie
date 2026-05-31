@@ -1,4 +1,4 @@
-const PWA_VERSION = "30";
+const PWA_VERSION = "31";
 const CACHE_NAME = `lior-patisserie-v${PWA_VERSION}`;
 const IMAGE_CACHE_NAME = `lior-patisserie-images-v${PWA_VERSION}`;
 
